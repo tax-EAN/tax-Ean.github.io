@@ -914,6 +914,19 @@
 
   /* ---------- 실행 ---------- */
   function run(pane) { if (CALC[pane.id]) { hints(pane); var o = read(pane); C.useYear(rateYear(o)); CALC[pane.id](pane, o); } }
+  // 금액 칸에서 + 키 = 000 (허브와 같게): 숫자만 들어 있는 금액 칸에서만
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '+' || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    var el = e.target; if (!el || el.tagName !== 'INPUT' || !el.classList.contains('money') || el.readOnly || el.disabled) return;
+    var v = String(el.value); if (!/^[0-9,]*[0-9][0-9,]*$/.test(v)) return;
+    e.preventDefault();
+    var s = el.selectionStart, t = el.selectionEnd; if (s == null) { s = t = v.length; }
+    var nv = v.slice(0, s) + '000' + v.slice(t), comma = v.indexOf(',') >= 0;
+    if (comma) nv = won(num(nv));
+    el.value = nv;
+    try { if (comma) el.setSelectionRange(nv.length, nv.length); else el.setSelectionRange(s + 3, s + 3); } catch (er) {}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
   function bindMoney(el) {
     el.addEventListener('blur', function () { var n = num(el.value); el.value = n ? won(n) : ''; });
     if (el.value) el.value = won(num(el.value));
