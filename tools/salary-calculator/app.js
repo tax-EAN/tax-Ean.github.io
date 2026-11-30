@@ -1026,17 +1026,17 @@
     return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
   // 칸 모양 번호 (아래 XSTYLE 의 xfs 순서와 같음)
-  var X = { title: 1, sub: 2, badge: 3, band: 4, hd: 5, lb: 6, tx: 7, txc: 8, num: 9, inNum: 10, inDate: 11, inTx: 12, inTxc: 13, totNum: 14, totTx: 15, mu: 16, muc: 17, big: 18, payL: 19, payV: 20, chip: 21, rc: 22, rr: 23, note: 24, days: 25, daysB: 26, noteW: 27 };
+  var X = { title: 1, sub: 2, badge: 3, band: 4, hd: 5, lb: 6, tx: 7, txc: 8, num: 9, inNum: 10, inDate: 11, inTx: 12, inTxc: 13, totNum: 14, totTx: 15, mu: 16, muc: 17, big: 18, payL: 19, payV: 20, chip: 21, rc: 22, rr: 23, note: 24, days: 25, daysB: 26, noteW: 27, noteR: 28 };
   var XSTYLE = (function () {
-    var fonts = ['<sz val="10"/>', '<b/><sz val="10"/>', '<b/><sz val="18"/>', '<sz val="9"/><color rgb="FF666666"/>', '<b/><sz val="11"/><color rgb="FFFFFFFF"/>', '<b/><sz val="14"/>', '<b/><sz val="13"/><color rgb="FFFFFFFF"/>', '<b/><sz val="16"/><color rgb="FFFFFFFF"/>', '<b/><sz val="10"/><color rgb="FF2E6B3C"/>', '<sz val="11"/>', '<b/><sz val="9"/>'];
+    var fonts = ['<sz val="10"/>', '<b/><sz val="10"/>', '<b/><sz val="18"/>', '<sz val="9"/><color rgb="FF666666"/>', '<b/><sz val="11"/><color rgb="FFFFFFFF"/>', '<b/><sz val="14"/>', '<b/><sz val="13"/><color rgb="FFFFFFFF"/>', '<b/><sz val="16"/><color rgb="FFFFFFFF"/>', '<b/><sz val="10"/><color rgb="FF2E6B3C"/>', '<sz val="11"/>', '<b/><sz val="9"/>', '<b/><sz val="10"/><color rgb="FFC00000"/>'];
     var fills = ['F1F3F5', 'FFF3BF', 'E9EFF6', 'DFE8F2', '24466B', '16365A', 'E3F1E6']; // 2 칸제목 3 입력 4 항목 5 합계 6 묶음 7 지급액 8 적용
     // [숫자 모양, 글꼴, 채우기, 테두리, 가로 정렬]
     var xfs = [[0, 0, 0, 0, ''], [0, 2, 0, 0, 'center'], [0, 3, 0, 0, 'center'], [0, 10, 3, 1, 'center'], [0, 4, 6, 0, 'left'], [0, 1, 2, 1, 'center'], [0, 1, 4, 1, 'center'],
       [0, 0, 0, 1, 'left'], [0, 0, 0, 1, 'center'], [164, 0, 0, 1, 'right'], [164, 0, 3, 1, 'right'], [165, 0, 3, 1, 'center'], [0, 0, 3, 1, 'left'], [0, 0, 3, 1, 'center'],
       [164, 1, 5, 1, 'right'], [0, 1, 5, 1, 'left'], [0, 3, 0, 1, 'left'], [0, 3, 0, 1, 'center'], [167, 5, 0, 1, 'right'], [0, 6, 7, 1, 'center'], [167, 7, 7, 1, 'right'],
-      [0, 8, 8, 1, 'left'], [0, 9, 0, 0, 'center'], [0, 9, 0, 0, 'right'], [0, 3, 0, 0, 'left'], [166, 0, 0, 1, 'right'], [166, 1, 0, 1, 'right'], [0, 3, 0, 0, 'left', 1]];
+      [0, 8, 8, 1, 'left'], [0, 9, 0, 0, 'center'], [0, 9, 0, 0, 'right'], [0, 3, 0, 0, 'left'], [168, 0, 0, 1, 'right'], [166, 1, 0, 1, 'right'], [0, 3, 0, 0, 'left', 1], [0, 11, 0, 1, 'left', 1]];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="#,##0&quot;일&quot;"/><numFmt numFmtId="167" formatCode="#,##0&quot;원&quot;"/></numFmts>' +
+      '<numFmts count="5"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="#,##0&quot;일&quot;"/><numFmt numFmtId="167" formatCode="#,##0&quot;원&quot;"/><numFmt numFmtId="168" formatCode="#,##0&quot;일&quot;;-#,##0&quot;일&quot;;"/></numFmts>' +
       '<fonts count="' + fonts.length + '">' + fonts.map(function (f) { return '<font>' + f + '<name val="맑은 고딕"/><family val="3"/></font>'; }).join('') + '</fonts>' +
       '<fills count="' + (fills.length + 2) + '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fills.map(function (c) { return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + c + '"/></patternFill></fill>'; }).join('') + '</fills>' +
       '<borders count="2"><border/><border>' + ['left', 'right', 'top', 'bottom'].map(function (k) { return '<' + k + ' style="thin"><color rgb="FFC8CED6"/></' + k + '>'; }).join('') + '<diagonal/></border></borders>' +
@@ -1095,7 +1095,9 @@
   // 퇴직금 정산서 엑셀 (A4 한 장 + 세금 계산 시트): 노란 칸 = 입력값, 나머지 = 화면과 같은 계산식
   // 줄 번호가 수식에 그대로 쓰이므로 줄을 넣거나 빼면 아래 수식의 줄 번호도 같이 고칠 것
   function sevXlsx(o, p, s, amts, notes) {
-    var aw = s.aw, t = s.rt, n = p.segs.length, T = xCol(n + 1), ts = 5 - n, L = xCol(n);
+    // 3개월 표는 늘 4칸 (퇴사일이 달 중간이면 기간이 4개) · 월 · 기간 · 일수는 퇴사일(D5)로 계산해서 퇴사일을 고치면 같이 바뀜
+    var aw = s.aw, t = s.rt, n = 4, T = 'F', ts = 1, L = 'E', ns = p.segs.length, cols4 = [0, 1, 2, 3];
+    var P = 'EDATE($D$5+1,-3)', SS = function (i) { return i ? 'EOMONTH(' + P + ',' + (i - 1) + ')+1' : P; }, SE = function (i) { return 'MIN(EOMONTH(' + P + ',' + i + '),$D$5)'; };
     var IRP = 'IRP 이전 (과세이연)', irpOn = s.pay > 3000000, isI = 'B35="' + IRP + '"';
     var ST = "'세금 계산'!", SP = "'퇴직금'!";
     var rnd = { floor: '버림', none: '그대로' }[o.round] || '반올림';
@@ -1109,19 +1111,19 @@
     var tax = irpOn ? 0 : t.tax, loc = irpOn ? 0 : t.local, exempt = s.pay <= 3000000;
     var rows = [
       { h: 34, c: [{ v: '퇴 직 금   정 산 서', s: X.title, n: 5 }, { v: '노란 칸 = 입력', s: X.badge }] },                                  // 1
-      { c: [{ v: R.asOf + ' 기준 · 참고용 · 노란 칸을 고치면 아래 금액이 다시 계산돼요', s: X.sub, n: 6 }] },                                 // 2
+      gap,                                                                                                                                  // 2
       gap,                                                                                                                                  // 3
       { c: [lb('회사명'), { v: '', s: X.inTx, n: 2 }, lb('성명'), { v: '', s: X.inTx, n: 2 }] },                                           // 4
       { c: [lb('입사일'), { v: xSerial(o.join), s: X.inDate }, lb('퇴사일'), { v: xSerial(o.last), s: X.inDate }, lb('재직일수'), { f: 'D5-B5+1-B6', v: s.days, s: X.daysB }] }, // 5
       { c: [lb('뺄 날(휴직 등)'), { v: o.excl | 0, s: X.inNum }, lb('끝전 처리'), { v: rnd, s: X.inTxc }, { v: '단가 원 미만: 반올림 · 버림 · 그대로', s: X.mu, n: 2 }] }, // 6
       gap,                                                                                                                                  // 7
       band('① 퇴직 전 3개월 임금'),                                                                                                          // 8
-      { c: [hd('구분')].concat(seg(function (sg) { return hd((sg.start.getUTCMonth() + 1) + '월'); }), [hd('합계', ts)]) },                   // 9
-      { c: [lb('기간')].concat(seg(function (sg) { return { v: md(sg.start) + ' ~ ' + md(sg.end), s: X.muc }; }), [{ v: md(p.segs[0].start) + ' ~ ' + md(p.segs[n - 1].end), s: X.muc, n: ts }]) }, // 10
-      { c: [lb('일수')].concat(seg(function (sg) { return { v: sg.days, s: X.days }; }), [{ f: 'SUM(B11:' + L + '11)', v: p.days, s: X.daysB, n: ts }]) }, // 11
-      { c: [lb('기본급')].concat(seg(function (sg, i) { return { v: o['s' + i + 'b'] || 0, s: X.inNum }; }), [{ f: 'SUM(B12:' + L + '12)', v: sumB, s: X.num, n: ts }]) }, // 12
-      { c: [lb('기타수당')].concat(seg(function (sg, i) { return { v: o['s' + i + 'o'] || 0, s: X.inNum }; }), [{ f: 'SUM(B13:' + L + '13)', v: sumO, s: X.num, n: ts }]) }, // 13
-      { c: [lb('합계')].concat(seg(function (sg, i) { var c = xCol(i + 1); return { f: c + '12+' + c + '13', v: amts[i], s: X.totNum }; }), [{ f: 'SUM(B14:' + L + '14)', v: aw.wages, s: X.totNum, n: ts }]) }, // 14
+      { c: [hd('구분')].concat(cols4.map(function (i) { var g = p.segs[i]; return { f: 'IF(' + SS(i) + '>$D$5,"",MONTH(' + SS(i) + ')&"월")', v: g ? (g.start.getUTCMonth() + 1) + '월' : '', s: X.hd }; }), [hd('합계', ts)]) }, // 9
+      { c: [lb('기간')].concat(cols4.map(function (i) { var g = p.segs[i]; return { f: 'IF(' + SS(i) + '>$D$5,"",TEXT(' + SS(i) + ',"mm.dd")&" ~ "&TEXT(' + SE(i) + ',"mm.dd"))', v: g ? md(g.start) + ' ~ ' + md(g.end) : '', s: X.muc }; }), [{ f: 'TEXT(' + P + ',"mm.dd")&" ~ "&TEXT($D$5,"mm.dd")', v: md(p.segs[0].start) + ' ~ ' + md(p.segs[ns - 1].end), s: X.muc, n: ts }]) }, // 10
+      { c: [lb('일수')].concat(cols4.map(function (i) { var g = p.segs[i]; return { f: 'IF(' + SS(i) + '>$D$5,0,' + SE(i) + '-(' + SS(i) + ')+1)', v: g ? g.days : 0, s: X.days }; }), [{ f: 'SUM(B11:' + L + '11)', v: p.days, s: X.daysB, n: ts }]) }, // 11
+      { c: [lb('기본급')].concat(cols4.map(function (i) { return { v: i < ns ? o['s' + i + 'b'] || 0 : '', s: X.inNum }; }), [{ f: 'SUM(B12:' + L + '12)', v: sumB, s: X.num, n: ts }]) }, // 12
+      { c: [lb('기타수당')].concat(cols4.map(function (i) { return { v: i < ns ? o['s' + i + 'o'] || 0 : '', s: X.inNum }; }), [{ f: 'SUM(B13:' + L + '13)', v: sumO, s: X.num, n: ts }]) }, // 13
+      { c: [lb('합계')].concat(cols4.map(function (i) { var c = xCol(i + 1); return { f: c + '12+' + c + '13', v: amts[i] || 0, s: X.totNum }; }), [{ f: 'SUM(B14:' + L + '14)', v: aw.wages, s: X.totNum, n: ts }]) }, // 14
       gap,                                                                                                                                  // 15
       band('② 1일 평균임금'),                                                                                                                 // 16
       { c: [hd('항목'), hd('1년 받은 금액'), hd('반영'), hd('반영 금액'), hd('계산', 2)] },                                                   // 17
@@ -1141,15 +1143,15 @@
       { h: 26, c: [{ f: 'TEXT(D27,"#,##0")&"원 × "&TEXT(F5,"#,##0")&"일 × 30 ÷ 365"', v: won(aw.applied) + '원 × ' + won(s.days) + '일 × 30 ÷ 365', s: X.txc, n: 4 }, { f: 'ROUNDDOWN(D27*F5*30/365,0)', v: s.pay, s: X.big, n: 2 }] }, // 31
       gap,                                                                                                                                  // 32
       band('⑤ 지급 방법 · IRP 계좌'),                                                                                                         // 33
-      { c: [lb('퇴직 때 나이'), { v: '55세 미만', s: X.inTxc, n: 2 }, lb('IRP 이전'), { f: 'IF(B34="55세 이상","안 해도 됨 · 55세 이후 퇴직",IF(E31<=3000000,"안 해도 됨 · 300만원 이하","의무 · 55세 미만 · 300만원 초과"))', v: exempt ? '안 해도 됨 · 300만원 이하' : '의무 · 55세 미만 · 300만원 초과', s: X.chip, n: 2 }] }, // 34
-      { c: [lb('지급 방법'), { v: irpOn ? IRP : '직접 지급', s: X.inTxc, n: 2 }, { f: 'IF(AND(B34="55세 미만",E31>3000000,B35="직접 지급"),"⚠ IRP 이전이 의무예요 – 직접 지급하면 안 돼요",IF(' + isI + ',"IRP로 보내면 세금을 떼지 않아요 (과세이연)","세금을 떼고 직접 지급해요"))', v: irpOn ? 'IRP로 보내면 세금을 떼지 않아요 (과세이연)' : '세금을 떼고 직접 지급해요', s: X.mu, n: 3 }] }, // 35
+      { c: [lb('퇴직 때 나이'), { v: '55세 미만', s: X.inTxc, n: 2 }, lb('IRP 이전'), { f: 'IF(B34="55세 이상","예외 · 55세 이후 퇴직",IF(E31<=3000000,"예외 · 300만원 이하","의무 · 55세 미만 · 300만원 초과"))', v: exempt ? '예외 · 300만원 이하' : '의무 · 55세 미만 · 300만원 초과', s: X.chip, n: 2 }] }, // 34
+      { c: [lb('지급 방법'), { v: irpOn ? IRP : '직접 지급', s: X.inTxc, n: 2 }, { f: 'IF(AND(B34="55세 미만",E31>3000000,B35="직접 지급"),"⚠ IRP 이전 의무 대상",IF(' + isI + ',"과세이연","원천징수 후 지급"))', v: irpOn ? '과세이연' : '원천징수 후 지급', s: X.mu, n: 3 }] }, // 35
       { c: [lb('금융기관'), { v: '', s: X.inTx, n: 2 }, lb('사업자번호'), { v: '', s: X.inTxc, n: 2 }] },                                   // 36
       { c: [lb('IRP 계좌번호'), { v: '', s: X.inTx, n: 2 }, lb('지급 예정일'), { v: '', s: X.inDate, n: 2 }] },                            // 37
-      { h: 30, c: [{ v: '※ 근로자 IRP 가입확인서를 공유 부탁드립니다. 확인서에 금융기관 · 사업자번호 · 계좌번호가 적혀 있는지 확인 후 보내주세요.', s: X.noteW, n: 6 }] }, // 38
+      { h: 30, c: [{ v: '※ 근로자 IRP 가입확인서를 공유 부탁드립니다. 확인서에 금융기관 · 사업자번호 · 계좌번호가 적혀 있는지 확인 후 보내주세요.', s: X.noteR, n: 6 }] }, // 38
       gap,                                                                                                                                  // 39
       band('⑥ 공제'),                                                                                                                        // 40
       { c: [lb('퇴직소득세'), { f: 'IF(' + isI + ',0,' + ST + 'B14)', v: tax, s: X.num }, lb('지방소득세'), { f: 'IF(' + isI + ',0,' + ST + 'B15)', v: loc, s: X.num }, lb('공제 합계'), { f: 'B41+D41', v: tax + loc, s: X.totNum }] }, // 41
-      { c: [{ f: 'IF(' + isI + ',"과세이연: 퇴직소득세 · 지방소득세는 0원 · 계산된 세액 "&TEXT(' + ST + 'B14,"#,##0")&" · "&TEXT(' + ST + 'B15,"#,##0")&"원은 원천징수영수증에만 적어요","")', v: irpOn ? '과세이연: 퇴직소득세 · 지방소득세는 0원 · 계산된 세액 ' + won(t.tax) + ' · ' + won(t.local) + '원은 원천징수영수증에만 적어요' : '', s: X.note, n: 6 }] }, // 42
+      gap,                                                                                                                                  // 42
       gap,                                                                                                                                  // 43
       { h: 32, c: [{ f: 'IF(' + isI + ',"IRP 송금액","실지급액")', v: irpOn ? 'IRP 송금액' : '실지급액', s: X.payL, n: 2 }, { f: 'E31-F41', v: s.pay - tax - loc, s: X.payV, n: 4 }] }, // 44
       gap,                                                                                                                                  // 45
@@ -1157,14 +1159,12 @@
       { h: 24, c: [{ v: '년          월          일', s: X.rr, n: 6 }] },                                                                    // 47
       { h: 24, c: [{ f: '"영수인   "&E4&"                (서명)"', v: '영수인                   (서명)', s: X.rr, n: 6 }] },                  // 48
       gap,                                                                                                                                  // 49
-      { c: [{ v: '· IRP 이전 예외: 55세 이후 퇴직 · 300만원 이하 · 사망 · 외국인 출국 (퇴직급여법 시행령 제3조의2)', s: X.note, n: 6 }] }, // 50
-      { c: [{ f: 'IF(D5-B5+1<365,"· 재직 1년 미만 – 퇴직금 대상이 아닐 수 있어요","")', v: s.under1y ? '· 재직 1년 미만 – 퇴직금 대상이 아닐 수 있어요' : '', s: X.note, n: 6 }] } // 51
+      { c: [{ f: 'IF(D5-B5+1<365,"※ 계속근로기간 1년 미만","")', v: s.under1y ? '※ 계속근로기간 1년 미만' : '', s: X.note, n: 6 }] } // 50
     ];
-    (notes || []).forEach(function (m) { if (m[0].indexOf('1년 미만') < 0) rows.push({ c: [{ v: '· ' + m[0], s: X.note, n: 6 }] }); });
     var sv = function (v, k) { return { v: v, s: X.mu, n: k }; }, y = 'B7';
     var tx = [
       { h: 30, c: [{ v: '퇴직소득세 계산', s: X.title, n: 4 }] },
-      { c: [{ v: '정산서 시트 금액을 그대로 가져와요 · 고칠 칸 없음', s: X.sub, n: 4 }] },
+      gap,
       gap,
       { c: [hd('항목'), hd('금액', 2), hd('계산')] },
       { c: [lb('퇴직금'), { f: '' + SP + 'E31', v: s.pay, s: X.num, n: 2 }, sv('정산서 ④')] },                                                          // 5
@@ -1179,7 +1179,7 @@
       { c: [{ v: '퇴직소득세', s: X.totTx }, { f: 'ROUNDDOWN(B13,-1)', v: t.tax, s: X.totNum, n: 2 }, sv('10원 미만 버림')] },                              // 14
       { c: [{ v: '지방소득세', s: X.totTx }, { f: 'ROUNDDOWN(B14*0.1,-1)', v: t.local, s: X.totNum, n: 2 }, sv('퇴직소득세의 10% · 10원 미만 버림')] },          // 15
       gap,
-      { c: [{ v: '· IRP로 보내면(과세이연) 이 세액은 떼지 않고 퇴직소득 원천징수영수증에 이연퇴직소득세로 적어요.', s: X.note, n: 4 }] }
+      { c: [{ v: '※ IRP 이전(과세이연) 시 위 세액은 이연퇴직소득세로 원천징수영수증에 기재', s: X.note, n: 4 }] }
     ];
     return { name: '퇴직금정산서_' + o.last + '.xlsx', blob: xlsxBook([
       { name: '퇴직금', cols: [17, 14, 14, 14, 14, 16], rows: rows, dv: [{ ref: 'D6', list: '반올림,버림,그대로' }, { ref: 'B34', list: '55세 미만,55세 이상' }, { ref: 'B35', list: IRP + ',직접 지급' }] },
