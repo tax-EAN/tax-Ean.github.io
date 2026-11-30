@@ -1025,119 +1025,166 @@
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
     return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
-  // 칸 모양(s): 0 기본 1 제목 2 칸제목 3 글자 4 숫자 5 입력숫자 6 입력날짜 7 날짜 8 합계글자 9 합계숫자 10 안내 11 입력글자 12 묶음제목
-  var XSTYLE = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/></numFmts>' +
-    '<fonts count="4"><font><sz val="10"/><name val="맑은 고딕"/><family val="3"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/><family val="3"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/><family val="3"/></font><font><sz val="9"/><color rgb="FF666666"/><name val="맑은 고딕"/><family val="3"/></font></fonts>' +
-    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0F1EC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4C2"/></patternFill></fill></fills>' +
-    '<borders count="2"><border/><border><left style="thin"><color rgb="FFC8C8C0"/></left><right style="thin"><color rgb="FFC8C8C0"/></right><top style="thin"><color rgb="FFC8C8C0"/></top><bottom style="thin"><color rgb="FFC8C8C0"/></bottom></border></borders>' +
-    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="13">' +
-    '<xf/><xf fontId="2" applyFont="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf borderId="1" applyBorder="1"/>' +
-    '<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="164" fillId="3" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1"/>' +
-    '<xf numFmtId="165" fillId="3" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1"/><xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1"/>' +
-    '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="1" fillId="2" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>' +
-    '<xf fontId="3" applyFont="1"/><xf fillId="3" borderId="1" applyFill="1" applyBorder="1"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>';
+  // 칸 모양 번호 (아래 XSTYLE 의 xfs 순서와 같음)
+  var X = { title: 1, sub: 2, badge: 3, band: 4, hd: 5, lb: 6, tx: 7, txc: 8, num: 9, inNum: 10, inDate: 11, inTx: 12, inTxc: 13, totNum: 14, totTx: 15, mu: 16, muc: 17, big: 18, payL: 19, payV: 20, chip: 21, rc: 22, rr: 23, note: 24, days: 25, daysB: 26, noteW: 27 };
+  var XSTYLE = (function () {
+    var fonts = ['<sz val="10"/>', '<b/><sz val="10"/>', '<b/><sz val="18"/>', '<sz val="9"/><color rgb="FF666666"/>', '<b/><sz val="11"/><color rgb="FFFFFFFF"/>', '<b/><sz val="14"/>', '<b/><sz val="13"/><color rgb="FFFFFFFF"/>', '<b/><sz val="16"/><color rgb="FFFFFFFF"/>', '<b/><sz val="10"/><color rgb="FF2E6B3C"/>', '<sz val="11"/>', '<b/><sz val="9"/>'];
+    var fills = ['F1F3F5', 'FFF3BF', 'E9EFF6', 'DFE8F2', '24466B', '16365A', 'E3F1E6']; // 2 칸제목 3 입력 4 항목 5 합계 6 묶음 7 지급액 8 적용
+    // [숫자 모양, 글꼴, 채우기, 테두리, 가로 정렬]
+    var xfs = [[0, 0, 0, 0, ''], [0, 2, 0, 0, 'center'], [0, 3, 0, 0, 'center'], [0, 10, 3, 1, 'center'], [0, 4, 6, 0, 'left'], [0, 1, 2, 1, 'center'], [0, 1, 4, 1, 'center'],
+      [0, 0, 0, 1, 'left'], [0, 0, 0, 1, 'center'], [164, 0, 0, 1, 'right'], [164, 0, 3, 1, 'right'], [165, 0, 3, 1, 'center'], [0, 0, 3, 1, 'left'], [0, 0, 3, 1, 'center'],
+      [164, 1, 5, 1, 'right'], [0, 1, 5, 1, 'left'], [0, 3, 0, 1, 'left'], [0, 3, 0, 1, 'center'], [167, 5, 0, 1, 'right'], [0, 6, 7, 1, 'center'], [167, 7, 7, 1, 'right'],
+      [0, 8, 8, 1, 'left'], [0, 9, 0, 0, 'center'], [0, 9, 0, 0, 'right'], [0, 3, 0, 0, 'left'], [166, 0, 0, 1, 'right'], [166, 1, 0, 1, 'right'], [0, 3, 0, 0, 'left', 1]];
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="4"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="#,##0&quot;일&quot;"/><numFmt numFmtId="167" formatCode="#,##0&quot;원&quot;"/></numFmts>' +
+      '<fonts count="' + fonts.length + '">' + fonts.map(function (f) { return '<font>' + f + '<name val="맑은 고딕"/><family val="3"/></font>'; }).join('') + '</fonts>' +
+      '<fills count="' + (fills.length + 2) + '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fills.map(function (c) { return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + c + '"/></patternFill></fill>'; }).join('') + '</fills>' +
+      '<borders count="2"><border/><border>' + ['left', 'right', 'top', 'bottom'].map(function (k) { return '<' + k + ' style="thin"><color rgb="FFC8CED6"/></' + k + '>'; }).join('') + '<diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="' + xfs.length + '">' + xfs.map(function (x) {
+        return '<xf numFmtId="' + x[0] + '" fontId="' + x[1] + '" fillId="' + x[2] + '" borderId="' + x[3] + '" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"' + (x[4] ? ' horizontal="' + x[4] + '"' : '') + (x[5] ? ' wrapText="1"' : '') + '/></xf>';
+      }).join('') + '</cellXfs></styleSheet>';
+  })();
   function xCol(i) { return String.fromCharCode(65 + i); }
   function xSerial(ymdStr) { var d = C.D(ymdStr); return d ? Math.round((d - Date.UTC(1899, 11, 30)) / 864e5) : ''; }
-  // rows: [[칸, ...]] · 칸 = 글자 | 숫자 | {v, f, s} · cols: 칸 너비 · dv: [{ref, list}]
-  function xlsxBook(sheetName, rows, cols, dv) {
-    var sd = rows.map(function (row, ri) {
+  // 시트 하나: {name, cols:[너비], rows:[{h: 높이, c:[칸]}], dv:[{ref, list}]} · 칸 = 글자 | 숫자 | {v, f, s, n: 옆으로 합칠 칸 수}
+  function xSheet(sh, first) {
+    var merges = [];
+    var sd = sh.rows.map(function (row, ri) {
       if (!row) return '';
-      var r = ri + 1;
-      return '<row r="' + r + '">' + row.map(function (x, ci) {
-        if (x == null || x === '') return '';
+      var r = ri + 1, ci = 0, out = '';
+      (row.c || []).forEach(function (x) {
+        if (x == null) { ci++; return; }
         if (typeof x !== 'object') x = { v: x };
-        var ref = xCol(ci) + r, s = x.s != null ? ' s="' + x.s + '"' : '';
-        if (x.f) return '<c r="' + ref + '"' + s + (typeof x.v === 'string' ? ' t="str"' : '') + '><f>' + esc(x.f) + '</f>' + (x.v != null && x.v !== '' ? '<v>' + esc(x.v) + '</v>' : '') + '</c>';
-        if (typeof x.v === 'number') return '<c r="' + ref + '"' + s + '><v>' + x.v + '</v></c>';
-        if (x.v == null || x.v === '') return '<c r="' + ref + '"' + s + '/>';
-        return '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + esc(x.v) + '</t></is></c>';
-      }).join('') + '</row>';
+        var n = x.n || 1, s = x.s != null ? ' s="' + x.s + '"' : '', ref = xCol(ci) + r;
+        if (x.f) out += '<c r="' + ref + '"' + s + (typeof x.v === 'string' ? ' t="str"' : '') + '><f>' + esc(x.f) + '</f>' + (x.v != null && x.v !== '' ? '<v>' + esc(x.v) + '</v>' : '') + '</c>';
+        else if (typeof x.v === 'number') out += '<c r="' + ref + '"' + s + '><v>' + x.v + '</v></c>';
+        else if (x.v == null || x.v === '') out += '<c r="' + ref + '"' + s + '/>';
+        else out += '<c r="' + ref + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">' + esc(x.v) + '</t></is></c>';
+        for (var k = 1; k < n; k++) out += '<c r="' + xCol(ci + k) + r + '"' + s + '/>';
+        if (n > 1) merges.push(ref + ':' + xCol(ci + n - 1) + r);
+        ci += n;
+      });
+      return '<row r="' + r + '"' + (row.h ? ' ht="' + row.h + '" customHeight="1"' : '') + '>' + out + '</row>';
     }).join('');
-    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>' +
-      '<cols>' + cols.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<sheetViews><sheetView workbookViewId="0" showGridLines="0"' + (first ? ' tabSelected="1"' : '') + '/></sheetViews><sheetFormatPr defaultRowHeight="19.5"/>' +
+      '<cols>' + sh.cols.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
       '<sheetData>' + sd + '</sheetData>' +
-      (dv && dv.length ? '<dataValidations count="' + dv.length + '">' + dv.map(function (d) { return '<dataValidation type="list" allowBlank="1" showDropDown="0" sqref="' + d.ref + '"><formula1>"' + esc(d.list) + '"</formula1></dataValidation>'; }).join('') + '</dataValidations>' : '') +
-      '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToHeight="0"/></worksheet>';
-    return zipStore([
-      { name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
-      { name: '_rels/.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-      { name: 'xl/workbook.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(sheetName) + '" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
-      { name: 'xl/_rels/workbook.xml.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-      { name: 'xl/styles.xml', text: XSTYLE },
-      { name: 'xl/worksheets/sheet1.xml', text: sheet }
-    ]);
+      (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
+      (sh.dv && sh.dv.length ? '<dataValidations count="' + sh.dv.length + '">' + sh.dv.map(function (d) { return '<dataValidation type="list" allowBlank="1" showDropDown="0" sqref="' + d.ref + '"><formula1>"' + esc(d.list) + '"</formula1></dataValidation>'; }).join('') + '</dataValidations>' : '') +
+      '<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  }
+  function xlsxBook(sheets) {
+    var X1 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    var files = [
+      { name: '[Content_Types].xml', text: X1 + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: '_rels/.rels', text: X1 + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', text: X1 + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + REL + '"><sheets>' +
+        sheets.map(function (s, i) { return '<sheet name="' + esc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', text: X1 + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + REL + '/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', text: XSTYLE }
+    ];
+    sheets.forEach(function (s, i) { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', text: xSheet(s, i === 0) }); });
+    return zipStore(files);
   }
 
-  // 퇴직금 엑셀: 노란 칸 = 입력값, 나머지 = 화면과 같은 계산식(끝전 처리 포함)
+  // 퇴직금 정산서 엑셀 (A4 한 장 + 세금 계산 시트): 노란 칸 = 입력값, 나머지 = 화면과 같은 계산식
+  // 줄 번호가 수식에 그대로 쓰이므로 줄을 넣거나 빼면 아래 수식의 줄 번호도 같이 고칠 것
   function sevXlsx(o, p, s, amts, notes) {
-    var aw = s.aw, t = s.rt, rows = [], R_ = function (a) { rows.push(a); return rows.length; };
-    var U = function (x) { return 'IF($B$11="버림",ROUNDDOWN(' + x + ',0),IF($B$11="그대로",' + x + ',ROUND(' + x + ',0)))'; };
-    var line = function (label, f, v, note, tot) { return R_([{ v: label, s: tot ? 8 : 3 }, { f: f, v: v, s: tot ? 9 : 4 }, note ? (typeof note === 'object' ? note : { v: note, s: 10 }) : null]); };
-    R_([{ v: '평균임금 · 퇴직금 계산', s: 1 }]);
-    R_([{ v: '노란 칸을 고치면 아래 금액이 다시 계산돼요. ' + R.asOf + ' 기준 · 참고용', s: 10 }]);
-    R_(null);
-    R_([{ v: '입력', s: 12 }]);
-    R_([{ v: '입사일', s: 3 }, { v: xSerial(o.join), s: 6 }]);                                   // 5
-    R_([{ v: '마지막 근무일(퇴사일)', s: 3 }, { v: xSerial(o.last), s: 6 }]);                     // 6
-    R_([{ v: '재직일수에서 뺄 날', s: 3 }, { v: o.excl | 0, s: 5 }, { v: '휴직 등 빼는 날(일)', s: 10 }]); // 7
-    R_([{ v: '1년 상여금', s: 3 }, { v: o.bonus || 0, s: 5 }, { v: '퇴직 전 1년 동안 받은 상여금 합계', s: 10 }]);      // 8
-    R_([{ v: '1년 연차수당', s: 3 }, { v: o.leaveP || 0, s: 5 }, { v: '퇴직 전 1년 동안 받은 연차수당', s: 10 }]);      // 9
-    R_([{ v: '월 통상임금(비교용)', s: 3 }, { v: o.ord || 0, s: 5 }, { v: '없으면 0', s: 10 }]);                      // 10
-    R_([{ v: '시급·일급 끝전 처리', s: 3 }, { v: { floor: '버림', none: '그대로' }[o.round] || '반올림', s: 11 }, { v: '반올림 · 버림 · 그대로 중에서 고르기', s: 10 }]); // 11
-    R_(null);
-    R_([{ v: '1. 퇴직 전 3개월 임금', s: 12 }]);
-    R_(['기간 시작', '기간 끝', '일수', '기본급', '기타수당', '합계'].map(function (x) { return { v: x, s: 2 }; }));
-    var first = rows.length + 1;
-    p.segs.forEach(function (sg, i) {
-      var r = rows.length + 1;
-      R_([{ v: xSerial(C.ymd(sg.start)), s: 7 }, { v: xSerial(C.ymd(sg.end)), s: 7 }, { f: 'B' + r + '-A' + r + '+1', v: sg.days, s: 4 },
-        { v: o['s' + i + 'b'] || 0, s: 5 }, { v: o['s' + i + 'o'] || 0, s: 5 }, { f: 'D' + r + '+E' + r, v: amts[i], s: 4 }]);
-    });
-    var last = rows.length, T = last + 1;
-    R_([{ v: '3개월 합계', s: 8 }, { v: '', s: 8 }].concat(['C', 'D', 'E', 'F'].map(function (c, k) {
-      var v = [p.days, null, null, aw.wages][k];
-      if (k === 1) v = p.segs.reduce(function (x, sg, i) { return x + (o['s' + i + 'b'] || 0); }, 0);
-      if (k === 2) v = p.segs.reduce(function (x, sg, i) { return x + (o['s' + i + 'o'] || 0); }, 0);
-      return { f: 'SUM(' + c + first + ':' + c + last + ')', v: v, s: 9 };
-    })));
-    R_(null);
-    R_([{ v: '2. 1일 평균임금', s: 12 }]);
-    R_([{ v: '항목', s: 2 }, { v: '금액', s: 2 }]);
-    var rW = line('3개월 임금총액', 'F' + T, aw.wages);
-    var rBm = line('상여금 나누는 달 수', 'MIN(12,MAX(3,DATEDIF(B5,B6,"m")+1))', aw.bonusMonths, '근무 1년 미만이면 근무한 달 수');
-    var rB = line('상여금 반영분', 'B8*3/B' + rBm, (o.bonus || 0) * 3 / aw.bonusMonths, '1년 상여금 × 3 ÷ 나누는 달 수');
-    var rL = line('연차수당 반영분', 'B9*3/12', (o.leaveP || 0) * 3 / 12, '1년 연차수당 × 3 ÷ 12');
-    var rAvg = line('1일 평균임금', U('(B' + rW + '+B' + rB + '+B' + rL + ')/C' + T), aw.avg, '(임금총액 + 상여금 + 연차수당) ÷ 3개월 일수', true);
-    var rOh = line('시간당 통상임금', 'IF(B10>0,' + U('B10/209') + ',0)', aw.ordHour, '월 통상임금 ÷ 209시간');
-    var rOd = line('1일 통상임금', U('B' + rOh + '*8'), aw.ordDay, '시간당 통상임금 × 8시간');
-    var rAp = line('퇴직금에 쓸 1일 임금', 'MAX(B' + rAvg + ',B' + rOd + ')', aw.applied,
-      { f: 'IF(B' + rOd + '>B' + rAvg + ',"평균임금이 적어서 통상임금 적용","평균임금 적용")', v: aw.usedOrdinary ? '평균임금이 적어서 통상임금 적용' : '평균임금 적용', s: 10 }, true);
-    R_(null);
-    R_([{ v: '3. 퇴직금', s: 12 }]);
-    R_([{ v: '항목', s: 2 }, { v: '금액', s: 2 }]);
-    var rD = line('재직일수', 'B6-B5+1-B7', s.days, { f: 'IF(B6-B5+1<365,"1년 미만 – 퇴직금 대상이 아닐 수 있어요","입사일 ~ 마지막 근무일")', v: s.under1y ? '1년 미만 – 퇴직금 대상이 아닐 수 있어요' : '입사일 ~ 마지막 근무일', s: 10 });
-    var rP = line('퇴직금(세전)', 'ROUNDDOWN(B' + rAp + '*B' + rD + '*30/365,0)', s.pay, '1일 임금 × 재직일수 × 30 ÷ 365', true);
-    R_(null);
-    R_([{ v: '4. 퇴직소득세', s: 12 }]);
-    R_([{ v: '항목', s: 2 }, { v: '금액', s: 2 }]);
-    var rM = line('근속월수', 'DATEDIF(B5,B6,"m")+1', t.months, '1개월 미만 끝수는 1개월');
-    var rY = line('근속연수', 'MAX(1,ROUNDUP(B' + rM + '/12,0))', t.years, '1년 미만 끝수는 1년');
-    var y = 'B' + rY, pay = 'B' + rP;
-    var rSd = line('근속연수공제', 'MIN(' + pay + ',IF(' + y + '<=5,1000000*' + y + ',IF(' + y + '<=10,5000000+2000000*(' + y + '-5),IF(' + y + '<=20,15000000+2500000*(' + y + '-10),40000000+3000000*(' + y + '-20)))))', t.serviceDed);
-    var rC = line('환산급여', '(' + pay + '-B' + rSd + ')*12/' + y, (s.pay - t.serviceDed) * 12 / t.years, '(퇴직금 − 근속연수공제) × 12 ÷ 근속연수');
-    var c = 'B' + rC;
-    var rCd = line('환산급여공제', 'ROUNDDOWN(IF(' + c + '<=8000000,' + c + ',IF(' + c + '<=70000000,8000000+(' + c + '-8000000)*0.6,IF(' + c + '<=100000000,45200000+(' + c + '-70000000)*0.55,IF(' + c + '<=300000000,61700000+(' + c + '-100000000)*0.45,151700000+(' + c + '-300000000)*0.35)))),0)', t.convDed);
-    var rBase = line('과세표준', 'MAX(0,ROUNDDOWN(' + c + '-B' + rCd + ',0))', t.base);
-    var x = 'B' + rBase;
-    var rCt = line('환산산출세액', 'MAX(0,ROUNDDOWN(IF(' + x + '<=14000000,' + x + '*0.06,IF(' + x + '<=50000000,' + x + '*0.15-1260000,IF(' + x + '<=88000000,' + x + '*0.24-5760000,IF(' + x + '<=150000000,' + x + '*0.35-15440000,IF(' + x + '<=300000000,' + x + '*0.38-19940000,IF(' + x + '<=500000000,' + x + '*0.4-25940000,IF(' + x + '<=1000000000,' + x + '*0.42-35940000,' + x + '*0.45-65940000))))))),0))', t.convTax);
-    var rT = line('퇴직소득세', 'ROUNDDOWN(ROUNDDOWN(B' + rCt + '*' + y + '/12,0),-1)', t.tax, '환산산출세액 × 근속연수 ÷ 12 (10원 미만 버림)');
-    var rLo = line('지방소득세', 'ROUNDDOWN(B' + rT + '*0.1,-1)', t.local, '소득세의 10% (10원 미만 버림)');
-    line('세금 합계', 'B' + rT + '+B' + rLo, t.tax + t.local, null, true);
-    line('퇴직금 실지급액', pay + '-B' + rT + '-B' + rLo, s.net, '퇴직금 − 세금', true);
-    R_(null);
-    (notes || []).forEach(function (n) { R_([{ v: '· ' + n[0], s: 10 }]); });
-    return { name: '퇴직금계산_' + o.last + '.xlsx', blob: xlsxBook('퇴직금', rows, [24, 14, 12, 14, 14, 14], [{ ref: 'B11', list: '반올림,버림,그대로' }]) };
+    var aw = s.aw, t = s.rt, n = p.segs.length, T = xCol(n + 1), ts = 5 - n, L = xCol(n);
+    var IRP = 'IRP 이전 (과세이연)', irpOn = s.pay > 3000000, isI = 'B35="' + IRP + '"';
+    var ST = "'세금 계산'!", SP = "'퇴직금'!";
+    var rnd = { floor: '버림', none: '그대로' }[o.round] || '반올림';
+    var U = function (x) { return 'IF($D$6="버림",ROUNDDOWN(' + x + ',0),IF($D$6="그대로",' + x + ',ROUND(' + x + ',0)))'; };
+    var BM = 'MIN(12,MAX(3,DATEDIF(B5,D5,"m")+1))';
+    var md = function (d) { return C.ymd(d).slice(5).replace('-', '.'); };
+    var lb = function (v, k) { return { v: v, s: X.lb, n: k }; }, hd = function (v, k) { return { v: v, s: X.hd, n: k }; };
+    var band = function (v) { return { h: 22, c: [{ v: v, s: X.band, n: 6 }] }; }, gap = { h: 8, c: [] };
+    var seg = function (fn) { return p.segs.map(fn); };
+    var sumB = p.segs.reduce(function (x, sg, i) { return x + (o['s' + i + 'b'] || 0); }, 0), sumO = p.segs.reduce(function (x, sg, i) { return x + (o['s' + i + 'o'] || 0); }, 0);
+    var tax = irpOn ? 0 : t.tax, loc = irpOn ? 0 : t.local, exempt = s.pay <= 3000000;
+    var rows = [
+      { h: 34, c: [{ v: '퇴 직 금   정 산 서', s: X.title, n: 5 }, { v: '노란 칸 = 입력', s: X.badge }] },                                  // 1
+      { c: [{ v: R.asOf + ' 기준 · 참고용 · 노란 칸을 고치면 아래 금액이 다시 계산돼요', s: X.sub, n: 6 }] },                                 // 2
+      gap,                                                                                                                                  // 3
+      { c: [lb('회사명'), { v: '', s: X.inTx, n: 2 }, lb('성명'), { v: '', s: X.inTx, n: 2 }] },                                           // 4
+      { c: [lb('입사일'), { v: xSerial(o.join), s: X.inDate }, lb('퇴사일'), { v: xSerial(o.last), s: X.inDate }, lb('재직일수'), { f: 'D5-B5+1-B6', v: s.days, s: X.daysB }] }, // 5
+      { c: [lb('뺄 날(휴직 등)'), { v: o.excl | 0, s: X.inNum }, lb('끝전 처리'), { v: rnd, s: X.inTxc }, { v: '단가 원 미만: 반올림 · 버림 · 그대로', s: X.mu, n: 2 }] }, // 6
+      gap,                                                                                                                                  // 7
+      band('① 퇴직 전 3개월 임금'),                                                                                                          // 8
+      { c: [hd('구분')].concat(seg(function (sg) { return hd((sg.start.getUTCMonth() + 1) + '월'); }), [hd('합계', ts)]) },                   // 9
+      { c: [lb('기간')].concat(seg(function (sg) { return { v: md(sg.start) + ' ~ ' + md(sg.end), s: X.muc }; }), [{ v: md(p.segs[0].start) + ' ~ ' + md(p.segs[n - 1].end), s: X.muc, n: ts }]) }, // 10
+      { c: [lb('일수')].concat(seg(function (sg) { return { v: sg.days, s: X.days }; }), [{ f: 'SUM(B11:' + L + '11)', v: p.days, s: X.daysB, n: ts }]) }, // 11
+      { c: [lb('기본급')].concat(seg(function (sg, i) { return { v: o['s' + i + 'b'] || 0, s: X.inNum }; }), [{ f: 'SUM(B12:' + L + '12)', v: sumB, s: X.num, n: ts }]) }, // 12
+      { c: [lb('기타수당')].concat(seg(function (sg, i) { return { v: o['s' + i + 'o'] || 0, s: X.inNum }; }), [{ f: 'SUM(B13:' + L + '13)', v: sumO, s: X.num, n: ts }]) }, // 13
+      { c: [lb('합계')].concat(seg(function (sg, i) { var c = xCol(i + 1); return { f: c + '12+' + c + '13', v: amts[i], s: X.totNum }; }), [{ f: 'SUM(B14:' + L + '14)', v: aw.wages, s: X.totNum, n: ts }]) }, // 14
+      gap,                                                                                                                                  // 15
+      band('② 1일 평균임금'),                                                                                                                 // 16
+      { c: [hd('항목'), hd('1년 받은 금액'), hd('반영'), hd('반영 금액'), hd('계산', 2)] },                                                   // 17
+      { c: [lb('3개월 임금'), { v: '–', s: X.muc }, { v: '전액', s: X.txc }, { f: T + '14', v: aw.wages, s: X.num }, { v: '① 합계', s: X.mu, n: 2 }] }, // 18
+      { c: [lb('상여금'), { v: o.bonus || 0, s: X.inNum }, { f: '"3/"&' + BM, v: '3/' + aw.bonusMonths, s: X.txc }, { f: 'B19*3/' + BM, v: (o.bonus || 0) * 3 / aw.bonusMonths, s: X.num }, { v: '1년 상여 · 1년 안 되면 근무 달 수', s: X.mu, n: 2 }] }, // 19
+      { c: [lb('연차수당'), { v: o.leaveP || 0, s: X.inNum }, { v: '3/12', s: X.txc }, { f: 'B20*3/12', v: (o.leaveP || 0) * 3 / 12, s: X.num }, { v: '퇴직 전 1년 연차수당', s: X.mu, n: 2 }] }, // 20
+      { c: [{ v: '평균임금', s: X.totTx }, { f: 'TEXT(SUM(D18:D20),"#,##0")&" ÷ "&' + T + '11&"일"', v: won(aw.wages + aw.add) + ' ÷ ' + p.days + '일', s: X.muc, n: 2 }, { f: U('SUM(D18:D20)/' + T + '11'), v: aw.avg, s: X.totNum }, { f: '"원 미만 "&D6', v: '원 미만 ' + rnd, s: X.mu, n: 2 }] }, // 21
+      gap,                                                                                                                                  // 22
+      band('③ 평균임금 · 통상임금 비교'),                                                                                                     // 23
+      { c: [hd('구분'), hd('월 금액'), hd('계산'), hd('1일 금액'), hd('비고', 2)] },                                                          // 24
+      { c: [lb('평균임금'), { v: '–', s: X.muc }, { v: '② 결과', s: X.muc }, { f: 'D21', v: aw.avg, s: X.num }, { v: '퇴직 전 3개월 기준', s: X.mu, n: 2 }] }, // 25
+      { c: [lb('통상임금'), { v: o.ord || 0, s: X.inNum }, { v: '÷209×8', s: X.muc }, { f: 'IF(B26>0,' + U(U('B26/209') + '*8') + ',0)', v: aw.ordDay, s: X.num }, { v: '월 ÷ 209시간 × 8시간 · 없으면 0', s: X.mu, n: 2 }] }, // 26
+      { c: [{ v: '퇴직금에 쓸 1일 임금 (둘 중 큰 쪽)', s: X.totTx, n: 3 }, { f: 'MAX(D25,D26)', v: aw.applied, s: X.totNum }, { f: 'IF(D26>D25,"통상임금 적용","평균임금 적용")', v: aw.usedOrdinary ? '통상임금 적용' : '평균임금 적용', s: X.chip, n: 2 }] }, // 27
+      gap,                                                                                                                                  // 28
+      band('④ 퇴직금'),                                                                                                                      // 29
+      { c: [hd('계산', 4), hd('퇴직금 (세전)', 2)] },                                                                                         // 30
+      { h: 26, c: [{ f: 'TEXT(D27,"#,##0")&"원 × "&TEXT(F5,"#,##0")&"일 × 30 ÷ 365"', v: won(aw.applied) + '원 × ' + won(s.days) + '일 × 30 ÷ 365', s: X.txc, n: 4 }, { f: 'ROUNDDOWN(D27*F5*30/365,0)', v: s.pay, s: X.big, n: 2 }] }, // 31
+      gap,                                                                                                                                  // 32
+      band('⑤ 지급 방법 · IRP 계좌'),                                                                                                         // 33
+      { c: [lb('퇴직 때 나이'), { v: '55세 미만', s: X.inTxc, n: 2 }, lb('IRP 이전'), { f: 'IF(B34="55세 이상","안 해도 됨 · 55세 이후 퇴직",IF(E31<=3000000,"안 해도 됨 · 300만원 이하","의무 · 55세 미만 · 300만원 초과"))', v: exempt ? '안 해도 됨 · 300만원 이하' : '의무 · 55세 미만 · 300만원 초과', s: X.chip, n: 2 }] }, // 34
+      { c: [lb('지급 방법'), { v: irpOn ? IRP : '직접 지급', s: X.inTxc, n: 2 }, { f: 'IF(AND(B34="55세 미만",E31>3000000,B35="직접 지급"),"⚠ IRP 이전이 의무예요 – 직접 지급하면 안 돼요",IF(' + isI + ',"IRP로 보내면 세금을 떼지 않아요 (과세이연)","세금을 떼고 직접 지급해요"))', v: irpOn ? 'IRP로 보내면 세금을 떼지 않아요 (과세이연)' : '세금을 떼고 직접 지급해요', s: X.mu, n: 3 }] }, // 35
+      { c: [lb('금융기관'), { v: '', s: X.inTx, n: 2 }, lb('사업자번호'), { v: '', s: X.inTxc, n: 2 }] },                                   // 36
+      { c: [lb('IRP 계좌번호'), { v: '', s: X.inTx, n: 2 }, lb('지급 예정일'), { v: '', s: X.inDate, n: 2 }] },                            // 37
+      { h: 30, c: [{ v: '※ 근로자 IRP 가입확인서를 공유 부탁드립니다. 확인서에 금융기관 · 사업자번호 · 계좌번호가 적혀 있는지 확인 후 보내주세요.', s: X.noteW, n: 6 }] }, // 38
+      gap,                                                                                                                                  // 39
+      band('⑥ 공제'),                                                                                                                        // 40
+      { c: [lb('퇴직소득세'), { f: 'IF(' + isI + ',0,' + ST + 'B14)', v: tax, s: X.num }, lb('지방소득세'), { f: 'IF(' + isI + ',0,' + ST + 'B15)', v: loc, s: X.num }, lb('공제 합계'), { f: 'B41+D41', v: tax + loc, s: X.totNum }] }, // 41
+      { c: [{ f: 'IF(' + isI + ',"과세이연: 퇴직소득세 · 지방소득세는 0원 · 계산된 세액 "&TEXT(' + ST + 'B14,"#,##0")&" · "&TEXT(' + ST + 'B15,"#,##0")&"원은 원천징수영수증에만 적어요","")', v: irpOn ? '과세이연: 퇴직소득세 · 지방소득세는 0원 · 계산된 세액 ' + won(t.tax) + ' · ' + won(t.local) + '원은 원천징수영수증에만 적어요' : '', s: X.note, n: 6 }] }, // 42
+      gap,                                                                                                                                  // 43
+      { h: 32, c: [{ f: 'IF(' + isI + ',"IRP 송금액","실지급액")', v: irpOn ? 'IRP 송금액' : '실지급액', s: X.payL, n: 2 }, { f: 'E31-F41', v: s.pay - tax - loc, s: X.payV, n: 4 }] }, // 44
+      gap,                                                                                                                                  // 45
+      { h: 24, c: [{ v: '위 퇴직금을 정히 영수합니다.', s: X.rc, n: 6 }] },                                                                    // 46
+      { h: 24, c: [{ v: '년          월          일', s: X.rr, n: 6 }] },                                                                    // 47
+      { h: 24, c: [{ f: '"영수인   "&E4&"                (서명)"', v: '영수인                   (서명)', s: X.rr, n: 6 }] },                  // 48
+      gap,                                                                                                                                  // 49
+      { c: [{ v: '· IRP 이전 예외: 55세 이후 퇴직 · 300만원 이하 · 사망 · 외국인 출국 (퇴직급여법 시행령 제3조의2)', s: X.note, n: 6 }] }, // 50
+      { c: [{ f: 'IF(D5-B5+1<365,"· 재직 1년 미만 – 퇴직금 대상이 아닐 수 있어요","")', v: s.under1y ? '· 재직 1년 미만 – 퇴직금 대상이 아닐 수 있어요' : '', s: X.note, n: 6 }] } // 51
+    ];
+    (notes || []).forEach(function (m) { if (m[0].indexOf('1년 미만') < 0) rows.push({ c: [{ v: '· ' + m[0], s: X.note, n: 6 }] }); });
+    var sv = function (v, k) { return { v: v, s: X.mu, n: k }; }, y = 'B7';
+    var tx = [
+      { h: 30, c: [{ v: '퇴직소득세 계산', s: X.title, n: 4 }] },
+      { c: [{ v: '정산서 시트 금액을 그대로 가져와요 · 고칠 칸 없음', s: X.sub, n: 4 }] },
+      gap,
+      { c: [hd('항목'), hd('금액', 2), hd('계산')] },
+      { c: [lb('퇴직금'), { f: '' + SP + 'E31', v: s.pay, s: X.num, n: 2 }, sv('정산서 ④')] },                                                          // 5
+      { c: [lb('근속월수'), { f: 'DATEDIF(' + SP + 'B5,' + SP + 'D5,"m")+1', v: t.months, s: X.num, n: 2 }, sv('1개월 안 되는 끝수는 1개월')] },          // 6
+      { c: [lb('근속연수'), { f: 'MAX(1,ROUNDUP(B6/12,0))', v: t.years, s: X.num, n: 2 }, sv('1년 안 되는 끝수는 1년')] },                                 // 7
+      { c: [lb('근속연수공제'), { f: 'MIN(B5,IF(' + y + '<=5,1000000*' + y + ',IF(' + y + '<=10,5000000+2000000*(' + y + '-5),IF(' + y + '<=20,15000000+2500000*(' + y + '-10),40000000+3000000*(' + y + '-20)))))', v: t.serviceDed, s: X.num, n: 2 }, sv('5년 이하 100만원 × 연수 · 10년 이하 500만 + 200만 × (연수 − 5) …')] }, // 8
+      { c: [lb('환산급여'), { f: '(B5-B8)*12/B7', v: (s.pay - t.serviceDed) * 12 / t.years, s: X.num, n: 2 }, sv('(퇴직금 − 근속연수공제) × 12 ÷ 근속연수')] }, // 9
+      { c: [lb('환산급여공제'), { f: 'ROUNDDOWN(IF(B9<=8000000,B9,IF(B9<=70000000,8000000+(B9-8000000)*0.6,IF(B9<=100000000,45200000+(B9-70000000)*0.55,IF(B9<=300000000,61700000+(B9-100000000)*0.45,151700000+(B9-300000000)*0.35)))),0)', v: t.convDed, s: X.num, n: 2 }, sv('800만원 이하 전액 · 7천만원 이하 800만 + 초과분 60% …')] }, // 10
+      { c: [lb('과세표준'), { f: 'MAX(0,ROUNDDOWN(B9-B10,0))', v: t.base, s: X.num, n: 2 }, sv('환산급여 − 환산급여공제')] },                                // 11
+      { c: [lb('환산산출세액'), { f: 'MAX(0,ROUNDDOWN(IF(B11<=14000000,B11*0.06,IF(B11<=50000000,B11*0.15-1260000,IF(B11<=88000000,B11*0.24-5760000,IF(B11<=150000000,B11*0.35-15440000,IF(B11<=300000000,B11*0.38-19940000,IF(B11<=500000000,B11*0.4-25940000,IF(B11<=1000000000,B11*0.42-35940000,B11*0.45-65940000))))))),0))', v: t.convTax, s: X.num, n: 2 }, sv('과세표준 × 기본세율')] }, // 12
+      { c: [lb('산출세액'), { f: 'ROUNDDOWN(B12*B7/12,0)', v: t.calcTax, s: X.num, n: 2 }, sv('환산산출세액 × 근속연수 ÷ 12')] },                             // 13
+      { c: [{ v: '퇴직소득세', s: X.totTx }, { f: 'ROUNDDOWN(B13,-1)', v: t.tax, s: X.totNum, n: 2 }, sv('10원 미만 버림')] },                              // 14
+      { c: [{ v: '지방소득세', s: X.totTx }, { f: 'ROUNDDOWN(B14*0.1,-1)', v: t.local, s: X.totNum, n: 2 }, sv('퇴직소득세의 10% · 10원 미만 버림')] },          // 15
+      gap,
+      { c: [{ v: '· IRP로 보내면(과세이연) 이 세액은 떼지 않고 퇴직소득 원천징수영수증에 이연퇴직소득세로 적어요.', s: X.note, n: 4 }] }
+    ];
+    return { name: '퇴직금정산서_' + o.last + '.xlsx', blob: xlsxBook([
+      { name: '퇴직금', cols: [17, 14, 14, 14, 14, 16], rows: rows, dv: [{ ref: 'D6', list: '반올림,버림,그대로' }, { ref: 'B34', list: '55세 미만,55세 이상' }, { ref: 'B35', list: IRP + ',직접 지급' }] },
+      { name: '세금 계산', cols: [16, 13, 13, 52], rows: tx }
+    ]) };
   }
 
   /* ---------- 시작 ---------- */
