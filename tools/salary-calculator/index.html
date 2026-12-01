@@ -174,6 +174,12 @@ table.t.fix td:first-child{white-space:nowrap}
 .mbar{display:flex;gap:2px;padding-top:6px}
 .mbar i{flex:1;height:10px;border-radius:2px;background:var(--soft);border:1px solid var(--line)}
 .mbar i.y{background:var(--accent);border-color:var(--accent)}
+.mbar i.k{background:var(--accent-soft);border-color:var(--accent)}
+.lgd{font-size:.82rem;display:flex;flex-direction:column;gap:4px}
+.lgd p{display:flex;align-items:center;gap:6px}
+.lgd .sw{flex:none;width:30px;height:10px;border-radius:2px}
+.lgd .sw.y{background:var(--accent)}
+.lgd .sw.k{background:var(--accent-soft);border:1px solid var(--accent)}
 .mbar i.x{background:transparent;border-style:dashed}
 .calc{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:.82rem;background:var(--soft);border-radius:4px;padding:10px 12px;line-height:1.9;overflow-x:auto;white-space:pre}
 .notes{list-style:none;padding:0;margin:0;font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
@@ -877,9 +883,9 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 </dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 <script>/* 새 버전이 올라왔는데 브라우저가 예전 화면을 보여주면 한 번 새로고침 */
-(function(){var PV='202612011500';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
-<script src="taxtable-2026.js?v=202612011500"></script>
-<script src="calc.js?v=202612011500"></script>
-<script src="app.js?v=202612011500"></script>
+(function(){var PV='202612011600';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script src="taxtable-2026.js?v=202612011600"></script>
+<script src="calc.js?v=202612011600"></script>
+<script src="app.js?v=202612011600"></script>
 </body>
 </html>

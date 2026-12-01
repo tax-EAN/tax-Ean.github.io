@@ -107,14 +107,15 @@
         b.rows.forEach(function (r) {
           h += '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '>' + r.c.map(function (x, i) {
             // 칸 = 글자 | [글자, 작은 글씨, 색(ok 초록 · w 빨강)] | {bar:[달마다 0 계약 전 · 1 아님 · 2 해당]}
-            if (x && x.bar) return '<td><div class="mbar">' + x.bar.map(function (v, k) { return '<i class="' + (v === 2 ? 'y' : v === 0 ? 'x' : '') + '" title="' + (k + 1) + '월"></i>'; }).join('') + '</div></td>';
+            if (x && x.bar) return '<td><div class="mbar">' + x.bar.map(function (v, k) { return '<i class="' + (v === 2 ? 'y' : v === 3 ? 'k' : v === 0 ? 'x' : '') + '" title="' + (k + 1) + '월"></i>'; }).join('') + '</div></td>';
             var main = Array.isArray(x) ? x[0] : x, sub = Array.isArray(x) ? x[1] : '', cc = Array.isArray(x) ? x[2] || '' : '';
             var cl = [isN(i) ? 'n' : '', cc].join(' ').trim();
             return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</td>';
           }).join('') + '</tr>';
         });
         h += '</tbody></table></div>';
-      } else if (b.t === 'calc') h += '<div class="calc">' + esc(b.lines.join('\n')) + '</div>';
+      } else if (b.t === 'legend') h += '<div class="lgd">' + b.items.map(function (it) { return '<p><i class="sw ' + it[0] + '"></i>' + esc(it[1]) + '</p>'; }).join('') + '</div>'; // 색 칸 설명 [종류 y 진한 · k 연한, 글]
+      else if (b.t === 'calc') h += '<div class="calc">' + esc(b.lines.join('\n')) + '</div>';
       else if (b.t === 'text') h += '<p class="' + (b.cls || 'muted') + '" style="font-size:.88rem">' + esc(b.text) + '</p>';
       h += '</div>';
     });
@@ -204,7 +205,7 @@
           r.c.forEach(function (c, i) {
             if (c && c.bar) { // 달 막대: 청년 = 강조색 · 아님 = 연한 칸 · 계약 전 = 테두리만
               var bw = xs[i + 1] - xs[i] - 16, cw2 = (bw - 22) / 12;
-              c.bar.forEach(function (v, k) { var bx = xs[i] + 8 + k * (cw2 + 2); if (v === 2) box(bx, y + 8, cw2, 10, IMG.acc); else if (v === 1) box(bx, y + 8, cw2, 10, IMG.soft); else { ctx.strokeStyle = IMG.line; ctx.strokeRect(bx + 0.5, y + 8.5, cw2 - 1, 9); } });
+              c.bar.forEach(function (v, k) { var bx = xs[i] + 8 + k * (cw2 + 2); if (v === 2) box(bx, y + 8, cw2, 10, IMG.acc); else if (v === 3) { box(bx, y + 8, cw2, 10, IMG.accSoft); ctx.strokeStyle = IMG.acc; ctx.strokeRect(bx + 0.5, y + 8.5, cw2 - 1, 9); } else if (v === 1) box(bx, y + 8, cw2, 10, IMG.soft); else { ctx.strokeStyle = IMG.line; ctx.strokeRect(bx + 0.5, y + 8.5, cw2 - 1, 9); } });
               return;
             }
             var main = Array.isArray(c) ? c[0] : c, sub = Array.isArray(c) ? c[1] : '', cc = Array.isArray(c) ? c[2] : '';
@@ -215,6 +216,15 @@
           y += rh; hl(y, 1);
         });
         y += 16;
+      } else if (b.t === 'legend') {
+        font(12);
+        b.items.forEach(function (it) {
+          var ls = wrap(it[1], cw - 40);
+          y += 4; if (it[0] === 'y') box(x0, y + 4, 30, 10, IMG.acc); else { box(x0, y + 4, 30, 10, IMG.accSoft); ctx.strokeStyle = IMG.acc; ctx.strokeRect(x0 + 0.5, y + 4.5, 29, 9); }
+          ls.forEach(function (l, k) { txt(l, x0 + 38, y + 13 + k * 18, IMG.ink); });
+          y += ls.length * 18;
+        });
+        y += 10;
       } else if (b.t === 'calc') {
         ctx.font = '400 12.5px ui-monospace,Menlo,Consolas,' + FONT;
         var lh = 21, bh = b.lines.length * lh + 16; box(x0, y, cw, bh, IMG.soft);
@@ -603,12 +613,16 @@
         { c: [['창업중소기업 감면 · 청년창업', '조특법 §6① · 시행령 §5①'], '창업 당시 15~34세 (병역 6년 한도 차감)', r.youth ? OK : NO, '법인은 대표자가 최대주주'] },
         { c: [['중소기업 취업자 감면 · 청년', '조특법 §30① · 시행령 §27①1'], '계약일 15~34세 (병역 6년 한도 차감)', r.youth ? (r.empLate ? LATE : OK) : NO, r.youth ? (r.empLate ? lateTxt : '90% · ' + ym(r.empYouthEnd)) : ''] },
         { c: [['중소기업 취업자 감면 · 60세 이상', '조특법 §30① · 시행령 §27①2'], '계약일 60세 이상 (병역 차감 없음)', r.old ? (r.empLate ? LATE : OK) : NO, r.old ? (r.empLate ? lateTxt : '70% · ' + ym(r.empOldEnd)) : ''] },
-        { c: [['통합고용세액공제 · 청년', '조특법 §29의8① · 시행령 §26의8④1'], '매월 말 15~34세 (병역 차감) · 계약 때 34세 이하면 ' + r.keep + '년간', r.youth ? OK : NO, r.youth ? C.ymd(r.tgUntil) + '까지 청년' : ''] },
+        { c: [['통합고용세액공제 · 청년', '조특법 §29의8① · 시행령 §26의8④1'], '매월 말 15~34세 (병역 차감) · 계약 때 34세 이하면 ' + r.keep + '년간', r.youth ? OK : NO, r.youth ? C.ymd(r.tgUntil) + '까지 청년' + (r.tgExt ? ' (' + r.keep + '년 특례)' : '') : ''] },
         { c: [['통합고용세액공제 · 60세 이상', '조특법 §29의8① · 시행령 §26의8④3'], '계약일 60세 이상', r.old ? OK : NO, ''] }
       ];
       var blocks = [{ t: 'table', title: '감면 · 공제별 판정', cls: 'fix', cols: [33, 34, 13, 20], head: ['감면 · 공제', '나이 요건', '판정', '참고'], rows: rows }];
       if (r.youth) blocks.push({ t: 'table', title: '통합고용 연도별 청년 인정 (매월 말 현재)', cls: 'fix', cols: [12, 52, 14, 22], head: ['연도', '1월 ~ 12월', '청년 개월', '달'], num: [2],
         rows: r.years.map(function (x) { return { c: [x.year + '년', { bar: x.st }, x.months + '개월', !x.months ? '-' : x.from === x.to ? x.from + '월' : x.from + '~' + x.to + '월'] }; }) });
+      if (r.youth) blocks.push({ t: 'legend', items: [
+        ['y', '= 34세 이하(병역 뺀 나이) ' + C.ymd(r.youthLast) + '까지'],
+        ['k', r.tgExt ? '= 34세를 넘었지만 계약 당시 34세 이하라 계약일부터 ' + r.keep + '년간(' + C.ymd(r.tgUntil) + '까지) 청년으로 봄 (조특법 시행령 §26의8④1 후단)'
+          : '= 해당 없음 · 34세 이하 기간이 계약일부터 ' + r.keep + '년보다 길어 ' + r.keep + '년 특례 없이 나이로 청년']] });
       var notes = [];
       if (r.milErr) notes.push([r.milErr, 'w']);
       if (r.capped) notes.push(['병역 기간 6년 초과 · 6년까지만 차감', 'w']);
