@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:title" content="사업소득(3.3%) 원천세 신고 방법">
+<meta property="og:type" content="article">
+<meta name="description" content="프리랜서 등에게 3.3% 떼고 지급했을 때 홈택스 원천세 신고와 위택스 지방소득세 신고를 화면 순서대로 정리한 안내입니다.">
+<title>사업소득(3.3%) 원천세 신고 방법</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 글 (수정세금계산서 안내와 같은 틀) */
+:root{--bg:#ffffff;--surface:#ffffff;--ink:#1d2024;--muted:#5f646b;--line:#e2e2dc;--soft:#f0f1ec;--accent:#1F4FD6;
+  --nat:#1f57a3;--nat-soft:#e7eef9;--loc:#0b7360;--loc-soft:#e2f3ee;--minus:#c42b2b;--warn-soft:#fdf0ee;--flag:#8a5a00;--flag-soft:#fff3d6;
+  --f-display:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171c;--surface:#14171c;--ink:#e8e9e6;--muted:#a3a8ad;--line:#2f3337;--soft:#1e2124;--accent:#9DB4FF;
+  --nat:#7fb0f2;--nat-soft:#1b2c45;--loc:#5fd0b6;--loc-soft:#13332d;--minus:#ff7b74;--warn-soft:#3a1f1e;--flag:#f3c463;--flag-soft:#3a2f14;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171c;--surface:#14171c;--ink:#e8e9e6;--muted:#a3a8ad;--line:#2f3337;--soft:#1e2124;--accent:#9DB4FF;
+  --nat:#7fb0f2;--nat-soft:#1b2c45;--loc:#5fd0b6;--loc-soft:#13332d;--minus:#ff7b74;--warn-soft:#3a1f1e;--flag:#f3c463;--flag-soft:#3a2f14;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.8;word-break:keep-all;overflow-wrap:break-word;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;padding-block:0 72px;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.35}
+h1{font-size:clamp(1.75rem,4.6vw,2.5rem);letter-spacing:-.03em;line-height:1.3;font-weight:700}
+h2{font-size:1.4rem;font-weight:700;display:flex;gap:10px;align-items:baseline}
+h2 .no{color:var(--accent);font-weight:700}
+h2 .no::after{content:"."}
+h3{font-size:17px;font-weight:600}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:16px;scroll-margin-top:16px}
+.eyebrow{font-size:.95rem;color:var(--accent);font-weight:700}
+.muted{color:var(--muted)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+b,strong{font-weight:700}
+.btn{font-weight:700;white-space:nowrap}
+.btn::before{content:"["}.btn::after{content:"]"}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;vertical-align:1px}
+.tag.nat{color:var(--nat);background:var(--nat-soft)}
+.tag.loc{color:var(--loc);background:var(--loc-soft)}
+.flag{display:inline-block;font-size:12px;font-weight:700;color:var(--flag);background:var(--flag-soft);padding:1px 7px;border-radius:4px;white-space:nowrap;vertical-align:1px}
+
+header{display:flex;flex-direction:column;gap:14px;background:var(--site-band);box-shadow:0 0 0 100vmax var(--site-band);clip-path:inset(0 -100vmax);padding-block:28px 30px}
+.back{font-size:14px;color:var(--muted);text-decoration:none;width:fit-content}
+.summary{border-left:4px solid var(--ink);padding:4px 0 4px 16px;font-size:1.08rem}
+.notice{font-size:.95rem;border-left:3px solid var(--ink);padding:2px 0 2px 14px}
+.slips{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.slip{background:var(--bg);border-radius:4px;padding:10px 14px;min-width:0;flex:1 1 150px}
+.slip .k{font-size:12.5px;color:var(--muted)}
+.slip .v{font-family:var(--f-num);font-size:18px;font-variant-numeric:tabular-nums}
+.slip.nat{border-top:3px solid var(--nat)}
+.slip.loc{border-top:3px solid var(--loc)}
+
+.toc{display:flex;flex-direction:column;gap:8px;scroll-margin-top:16px}
+.toc .eyebrow{color:var(--muted)}
+.toc ol{list-style:none;margin:0;padding:0;columns:2 240px;column-gap:28px}
+.toc li{break-inside:avoid}
+.toc li a{display:flex;gap:10px;align-items:baseline;padding:5px 0;color:var(--ink);text-decoration:none;font-family:var(--f-display);font-weight:500}
+.toc li a .no{color:var(--accent);font-weight:700;min-width:1.6em}
+.toc li a .no::after{content:"."}
+
+.tbl{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:.95rem;min-width:520px}
+th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-display);font-weight:600;font-size:.88rem;color:var(--muted)}
+td.r,th.r{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+tr.nat td:first-child{color:var(--nat);font-weight:700}
+tr.loc td:first-child{color:var(--loc);font-weight:700}
+
+.part{font-family:var(--f-display);font-weight:700;font-size:15px;padding:8px 12px;border-radius:4px}
+.part.nat{background:var(--nat-soft);color:var(--nat)}
+.part.loc{background:var(--loc-soft);color:var(--loc)}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:26px;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:0 14px}
+ol.steps>li::before{content:counter(s);grid-row:1/span 4;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--bg);font-family:var(--f-display);font-weight:700;display:grid;place-items:center;font-size:15px}
+ol.steps.loc>li::before{background:var(--loc)}
+ol.steps.nat>li::before{background:var(--nat)}
+ol.steps>li>*{min-width:0;grid-column:2}
+.path{font-family:var(--f-display);font-weight:600;background:var(--soft);border-radius:4px;padding:8px 12px;font-size:15px}
+.path span{color:var(--muted);padding:0 4px}
+figure{margin:10px 0 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:13px;color:var(--muted);padding:6px 10px;background:var(--surface);border-top:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.figs figure{margin-top:10px}
+@media (max-width:719px){.figs{grid-template-columns:1fr}}
+ul.tight{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.opt{border-left:3px solid var(--flag);padding:2px 0 2px 12px;margin-top:4px}
+
+.faq{display:flex;flex-direction:column}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:0}
+summary{padding:16px 0 8px;font-family:var(--f-display);font-size:1.05rem;font-weight:700;list-style:none;display:flex;gap:10px;cursor:default}
+summary::-webkit-details-marker{display:none}
+summary .q{color:var(--accent)}
+details .a{padding:0 0 16px;display:flex;flex-direction:column;gap:8px}
+
+.warn{background:var(--warn-soft);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.warn h3{color:var(--minus)}
+ul.check{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+footer{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:8px}
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:999px;padding:8px 14px;background:var(--ink);color:var(--bg);text-decoration:none;font-size:.85rem;font-weight:700;opacity:.85;z-index:5}
+
+@media print{
+  .fab,.back{display:none!important}
+  body{background:#fff;font-size:12.5px}
+  header{background:none;box-shadow:none;clip-path:none;padding-block:0}
+  .wrap{gap:26px;max-width:none}
+  figure,.warn,tr{break-inside:avoid}
+  h2{break-after:avoid}
+  .figs{grid-template-columns:1fr 1fr!important}
+}
+</style>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body class="g-page g-inv">
+<div class="site-bar"><div class="in"><a class="brand" href="../../"><span class="mark">세</span>세무 안내 가이드</a><nav aria-label="분류"><a href="../../#guides">안내문</a><a href="../../#tools">계산기</a><a href="../../tools/salary-calculator/#rates">요율표</a></nav></div></div>
+
+<div class="wrap">
+
+<header>
+  <a class="back" href="../../">← 가이드 목록</a>
+  <div class="eyebrow">세무 안내 가이드 · 원천세</div>
+  <h1>사업소득(3.3%) 원천세 신고 방법</h1>
+  <p class="summary">프리랜서 · 강사 등에게 <b>3.3%를 떼고</b> 돈을 줬다면, 지급한 달의 <b>다음 달 10일까지</b> 신고를 두 번 해야 해요. <span class="tag nat">홈택스</span> 원천세(3%)와 <span class="tag loc">위택스</span> 지방소득세(0.3%)예요.</p>
+  <p class="notice"><b>신고하시기 전에 확인해주세요.</b> 이 안내는 일반적인 내용을 정리한 자료예요. 내 상황에 맞는지 세무사무실과 확인하신 뒤 진행해주세요.</p>
+  <p class="muted" style="font-size:14px">예: 11월에 2,000,000원을 지급했다면</p>
+  <div class="slips" aria-label="예시: 2,000,000원 지급">
+    <div class="slip"><div class="k">지급액 (세전)</div><div class="v">2,000,000</div></div>
+    <div class="slip nat"><div class="k">소득세 3% · 홈택스</div><div class="v">60,000</div></div>
+    <div class="slip loc"><div class="k">지방소득세 0.3% · 위택스</div><div class="v">6,000</div></div>
+    <div class="slip"><div class="k">실제로 준 돈</div><div class="v">1,934,000</div></div>
+  </div>
+</header>
+
+<nav id="toc" class="toc" aria-label="목차">
+  <div class="eyebrow">목차</div>
+  <ol>
+    <li><a href="#when"><span class="no">1</span>언제 · 얼마를 신고하나요?</a></li>
+    <li><a href="#hometax"><span class="no">2</span>홈택스 원천세 신고</a></li>
+    <li><a href="#wetax"><span class="no">3</span>위택스 지방소득세 신고</a></li>
+    <li><a href="#faq"><span class="no">4</span>자주 묻는 질문</a></li>
+    <li><a href="#caution"><span class="no">5</span>주의사항</a></li>
+  </ol>
+</nav>
+
+<section id="when">
+  <h2><span class="no">1</span>언제 · 얼마를 신고하나요?</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>신고</th><th>어디서</th><th class="r">세율</th><th class="r">예: 2,000,000원</th><th>기한</th></tr></thead>
+    <tbody>
+      <tr class="nat"><td>원천세 (소득세)</td><td>홈택스</td><td class="r">지급액 × 3%</td><td class="r">60,000</td><td rowspan="2">지급한 달의<br><b>다음 달 10일</b></td></tr>
+      <tr class="loc"><td>지방소득세</td><td>위택스</td><td class="r">소득세 × 10%</td><td class="r">6,000</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="check">
+    <li>기한은 <b>일한 달이 아니라 돈을 준 달</b> 기준이에요. 11월에 주면 12월 10일까지예요.</li>
+    <li>10일이 토요일 · 공휴일이면 다음 평일까지예요.</li>
+    <li>지방소득세의 기준 금액은 <b>지급액이 아니라 홈택스에 신고한 소득세</b>(위 예에서 60,000원)예요.</li>
+  </ul>
+</section>
+
+<section id="hometax">
+  <h2><span class="no">2</span>홈택스 원천세 신고</h2>
+  <div class="part nat">홈택스 · 소득세 3%</div>
+  <ol class="steps nat">
+    <li>
+      <h3>원천세 신고 메뉴로 들어가세요</h3>
+      <p class="path">홈택스 <span>&gt;</span> 세금신고 <span>&gt;</span> 원천세 신고 <span>&gt;</span> 일반신고</p>
+      <figure><img src="img/01.png" alt="홈택스 상단 메뉴 세금신고, 왼쪽 원천세 신고, 가운데 일반신고 버튼"><figcaption>위 메뉴 → 왼쪽 메뉴 → 가운데 버튼 순서로 눌러요</figcaption></figure>
+    </li>
+    <li>
+      <h3><span class="btn">정기신고</span>를 누르세요</h3>
+      <p>기한 안에 하는 신고예요. 기한이 지났으면 <span class="btn">기한 후 신고</span>인데, 이때는 먼저 세무사무실에 알려주세요.</p>
+      <figure><img src="img/02.png" alt="원천세 신고 화면의 정기신고, 정기신고(대화형), 기한 후 신고, 수정신고, 파일변환신고 버튼"><figcaption>맨 왼쪽 위 [정기신고]</figcaption></figure>
+    </li>
+    <li>
+      <h3>기본정보를 확인하세요</h3>
+      <ul class="tight">
+        <li><b>귀속연월 · 지급연월</b>: 돈을 준 달 (예: 2026-11)</li>
+        <li><b>사업자등록번호</b> 옆 <span class="btn">확인</span>을 누르면 아래 상호 · 주소가 자동으로 채워져요.</li>
+        <li>매월 · 정기, 연말정산포함 <b>부</b>, 환급신청 <b>부</b> 그대로 두세요.</li>
+      </ul>
+      <figure><img src="img/03.png" alt="징수의무자 기본정보 화면. 제출연월, 귀속연월, 지급연월, 사업자등록번호 확인 버튼, 원천징수의무자 정보"><figcaption>[확인]을 눌러야 아래 칸이 채워져요</figcaption></figure>
+    </li>
+    <li>
+      <h3><b>사업소득</b>에 체크하고 <span class="btn">저장 후 다음이동</span></h3>
+      <p>직원 급여도 같이 줬다면 <b>근로소득</b>도 함께 체크해요.</p>
+      <figure><img src="img/04.png" alt="소득종류선택에서 사업소득 체크 후 저장 후 다음이동 버튼"><figcaption>사업소득 체크 → [저장 후 다음이동]</figcaption></figure>
+    </li>
+    <li>
+      <h3>매월징수(A25) 줄에 금액을 넣으세요</h3>
+      <ul class="tight">
+        <li><b>(4) 인원수</b>: 이번에 돈을 준 사람 수</li>
+        <li><b>(5) 총지급금액</b>: 3.3% 떼기 <b>전</b> 금액 합계 (예: 2,000,000)</li>
+        <li><b>(6) 소득세</b>: 총지급금액의 3% (예: 60,000)</li>
+      </ul>
+      <p>아래 <b>총합계(A99)</b>에 같은 숫자가 나오는지 확인하세요.</p>
+      <figure><img src="img/05.png" alt="원천징수 명세 및 납부세액 사업소득 표. 매월징수 A25 인원 1, 지급액 2,000,000, 소득세 60,000과 총합계 A99"><figcaption>A25 세 칸만 넣으면 A30 · A99는 자동이에요</figcaption></figure>
+      <div class="opt">
+        <p><span class="flag">해당될 때만</span> <b>지난달 남은 환급세액이 있으면</b></p>
+        <ul class="tight">
+          <li>같은 화면 아래 <b>(12) 전월미환급세액</b>에 남은 금액을 넣어요.</li>
+          <li>다시 위로 올라가 <b>가감계(A30) (9) 당월조정환급세액</b>에 같은 금액을 넣으면 낼 세금이 그만큼 줄어요. (예: 60,000 − 30,000 = 30,000)</li>
+        </ul>
+        <div class="figs">
+          <figure><img src="img/06.png" alt="환급세액 조정 화면. 전월미환급세액 30,000, 당월 조정환급 세액 합계 30,000, 차월이월 환급세액 0"><figcaption>(12)에 넣으면 (19) · (20)은 자동</figcaption></figure>
+          <figure><img src="img/07.png" alt="가감계 A30 당월조정환급세액 칸에 30,000 입력, 납부세액 30,000"><figcaption>A30 (9)에 같은 금액</figcaption></figure>
+        </div>
+      </div>
+      <p style="margin-top:8px">다 넣었으면 맨 아래 <span class="btn">저장 후 다음이동</span>을 누르세요.</p>
+    </li>
+    <li>
+      <h3>부표 화면은 그대로 넘기세요</h3>
+      <p>대부분 해당이 없어요. 아무것도 체크하지 않고 <span class="btn">저장 후 다음이동</span>, 다음 화면에서 한 번 더 <span class="btn">저장 후 다음이동</span>을 누르세요.</p>
+      <div class="figs">
+        <figure><img src="img/08.png" alt="신고서 소득 종류 선택 화면. 체크 없이 저장 후 다음이동"><figcaption>체크 없이 [저장 후 다음이동]</figcaption></figure>
+        <figure><img src="img/09.png" alt="신고서 부표 작성 화면. 작성할 내역이 없습니다"><figcaption>'작성할 내역이 없습니다' → [저장 후 다음이동]</figcaption></figure>
+      </div>
+    </li>
+    <li>
+      <h3>낼 세금을 확인하고 제출하세요</h3>
+      <p><b>납부할 세액</b>을 확인하고 <span class="btn">작성완료</span>를 누른 뒤, 다음 화면에서 <b>신고서 제출</b>까지 해야 신고가 끝나요. 접수증이 나오면 끝이에요.</p>
+      <figure><img src="img/10.png" alt="납부할 세액 30,000원, 세목별 납부할 세액 사업소득 소득세 30,000, 작성완료 버튼"><figcaption>[작성완료]만 누르고 닫으면 신고가 안 된 상태예요</figcaption></figure>
+    </li>
+    <li>
+      <h3>납부서를 받아 두세요</h3>
+      <p class="path">원천세 신고 화면 오른쪽 위 <span>&gt;</span> 신고내역 조회(접수증·납부서)</p>
+      <p>방금 신고한 줄의 <b>납부서</b> <span class="btn">보기</span>로 납부서를 받아요. 다음 단계에서 위택스로 넘어가면 홈택스에 다시 로그인해야 할 수 있어서, <b>먼저 받아 두는 게</b> 편해요.</p>
+    </li>
+  </ol>
+  <p class="muted" style="font-size:14px;text-align:right"><a href="#toc" style="color:inherit">↑ 목차로</a></p>
+</section>
+
+<section id="wetax">
+  <h2><span class="no">3</span>위택스 지방소득세 신고</h2>
+  <div class="part loc">위택스 · 지방소득세 0.3%</div>
+  <p>홈택스 신고내역에서 바로 위택스로 넘어갈 수 있어요.</p>
+  <ol class="steps loc">
+    <li>
+      <h3>신고내역에서 지방소득세 <span class="btn">이동</span></h3>
+      <p class="path">홈택스 원천세 신고 <span>&gt;</span> 신고내역 조회(접수증·납부서) <span>&gt;</span> 조회</p>
+      <p>방금 신고한 줄의 <b>지방소득세</b> 칸 <span class="btn">이동</span>을 누르세요.</p>
+      <figure><img src="img/11.png" alt="신고내역 조회 화면. 원천징수 정기신고 줄의 지방소득세 이동 버튼"><figcaption>오른쪽 끝 '지방소득세' 칸의 [이동]</figcaption></figure>
+    </li>
+    <li>
+      <h3>안내 창에서 <span class="btn">확인</span></h3>
+      <p>홈택스 납부서를 아직 안 받았다면 <span class="btn">취소</span>를 누르고 먼저 받아 오세요 (2-8번).</p>
+      <figure style="max-width:460px"><img src="img/12.png" alt="위택스로 이동한다는 안내 창. 확인, 취소 버튼"><figcaption>[확인]을 누르면 위택스로 넘어가요</figcaption></figure>
+    </li>
+    <li>
+      <h3>신고인 정보를 고르세요</h3>
+      <ul class="tight">
+        <li><b>신고인구분</b>: 본인</li>
+        <li><b>징수의무자 식별번호구분</b>: 사업자등록번호</li>
+        <li><b>징수의무자 식별번호</b>: 사업자등록번호 10자리 (하이픈 없이)</li>
+      </ul>
+      <figure style="max-width:600px"><img src="img/13.png" alt="홈택스 신고내역 확인 창. 신고인구분 본인, 징수의무자 식별번호구분 사업자등록번호, 식별번호 입력칸"><figcaption>세 칸을 채우고 [확인]</figcaption></figure>
+    </li>
+    <li>
+      <h3><span class="btn">사업장번호조회</span>를 누르세요</h3>
+      <p>'특별징수의무자 인적사항'의 사업자등록번호 옆에 있어요.</p>
+      <figure><img src="img/14.png" alt="위택스 신고인 화면. 특별징수의무자 인적사항의 사업장번호조회 버튼"><figcaption>왼쪽에 신고 단계 1~6이 보여요</figcaption></figure>
+    </li>
+    <li>
+      <h3>내 사업장을 골라 <span class="btn">선택</span> → <span class="btn">다음</span></h3>
+      <p>조회 결과에서 동그라미를 누르고 <span class="btn">선택</span>, 화면 아래 <span class="btn">다음</span>을 누르세요.</p>
+      <figure><img src="img/15.png" alt="사업장번호 조회 창. 조회 결과 1건 선택 후 선택 버튼, 화면 아래 다음 버튼"><figcaption>선택하면 주소 · 관할자치단체가 채워져요</figcaption></figure>
+    </li>
+    <li>
+      <h3>사업소득 줄을 확인하고 <span class="btn">다음</span></h3>
+      <ul class="tight">
+        <li><b>납부시기</b> 월, <b>지급연월 · 귀속연월</b>이 홈택스와 같은지 확인해요.</li>
+        <li><b>사업소득</b> 줄: 인원 1 · <b>과세표준 60,000</b> (홈택스 소득세) · <b>특별징수세액 6,000</b> (그 10%)</li>
+      </ul>
+      <figure><img src="img/16.png" alt="위택스 과세정보와 신고세액 화면. 사업소득 인원 1명, 과세표준 60,000원, 특별징수세액 6,000원"><figcaption>과세표준 칸은 지급액(2,000,000)이 아니에요</figcaption></figure>
+    </li>
+    <li>
+      <h3>제출하고 납부하세요</h3>
+      <p>왼쪽 단계대로 <b>특별징수명세서 → 신고서 제출 → 납부</b>까지 진행해요. 제출이 끝나면 위택스에서 바로 납부하거나 납부서를 받을 수 있어요.</p>
+    </li>
+  </ol>
+  <p class="muted" style="font-size:14px;text-align:right"><a href="#toc" style="color:inherit">↑ 목차로</a></p>
+</section>
+
+<section id="faq">
+  <h2><span class="no">4</span>자주 묻는 질문</h2>
+  <div class="faq">
+    <details open><summary><span class="q">Q</span>지급한 게 없는 달도 신고해야 하나요?</summary>
+      <div class="a"><p>돈을 준 게 없으면 그 달은 신고하지 않아도 돼요.</p></div></details>
+    <details open><summary><span class="q">Q</span>같은 달에 여러 사람에게 줬어요.</summary>
+      <div class="a"><p>인원수에 사람 수, 총지급금액 · 소득세에 <b>모두 더한 금액</b>을 넣어요. 위택스도 같은 방식이에요.</p></div></details>
+    <details open><summary><span class="q">Q</span>이것만 하면 끝인가요?</summary>
+      <div class="a"><p>사업소득은 <b>간이지급명세서</b>(누구에게 얼마를 줬는지 적는 서류)를 따로 내야 해요. 지급한 달의 다음 달 말일까지예요. 이 안내에는 없으니, 지급한 사람 이름 · 주민등록번호 · 금액을 세무사무실에 보내주세요.</p></div></details>
+    <details open><summary><span class="q">Q</span>위택스에서 6,000원이 아니라 다른 금액이 나와요.</summary>
+      <div class="a"><p>과세표준 칸에 홈택스 <b>소득세</b>(예: 60,000)가 들어갔는지 보세요. 지급액(2,000,000)을 넣으면 세금이 크게 잘못 나와요.</p></div></details>
+  </div>
+</section>
+
+<section id="caution">
+  <h2><span class="no">5</span>주의사항</h2>
+  <div class="warn">
+    <h3>놓치면 가산세가 붙어요</h3>
+    <ul class="check">
+      <li><b>홈택스와 위택스는 따로예요.</b> 홈택스만 하고 지방소득세를 빠뜨리는 경우가 많아요.</li>
+      <li><b>신고와 납부 모두</b> 다음 달 10일까지예요. 신고만 하고 안 내면 납부 가산세가 붙어요.</li>
+      <li><span class="btn">작성완료</span>만 누르고 제출을 안 하면 신고가 안 된 거예요. 접수증이 있는지 꼭 보세요.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p><b>2026년 12월 기준</b> · 근거: 소득세법 제127조 · 제128조 · 제129조, 지방세법 제103조의13, 홈택스 · 위택스 화면(2026년 11월 캡처)</p>
+  <p>이후 세법 개정이나 화면 변경으로 내용이 달라질 수 있어요. 신고하시기 전에는 세무사무실과 확인하신 뒤 진행해주세요.</p>
+</footer>
+</div>
+<a class="fab" href="#toc">목차</a>
+</body>
+</html>
