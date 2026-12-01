@@ -106,7 +106,8 @@
         h += '<div class="tw"><table class="t' + (b.cls ? ' ' + b.cls : '') + '">' + (b.cols ? '<colgroup>' + b.cols.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' : '') + '<thead><tr>' + b.head.map(function (x, i) { return '<th' + (isN(i) ? ' class="n"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
         b.rows.forEach(function (r) {
           h += '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '>' + r.c.map(function (x, i) {
-            // 칸 = 글자 | [글자, 작은 글씨, 색(ok 초록 · w 빨강)]
+            // 칸 = 글자 | [글자, 작은 글씨, 색(ok 초록 · w 빨강)] | {bar:[달마다 0 계약 전 · 1 아님 · 2 해당]}
+            if (x && x.bar) return '<td><div class="mbar">' + x.bar.map(function (v, k) { return '<i class="' + (v === 2 ? 'y' : v === 0 ? 'x' : '') + '" title="' + (k + 1) + '월"></i>'; }).join('') + '</div></td>';
             var main = Array.isArray(x) ? x[0] : x, sub = Array.isArray(x) ? x[1] : '', cc = Array.isArray(x) ? x[2] || '' : '';
             var cl = [isN(i) ? 'n' : '', cc].join(' ').trim();
             return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</td>';
@@ -188,7 +189,7 @@
       } else if (b.t === 'table') {
         var cols = b.head.length, isN = function (i) { return (b.num || []).indexOf(i) >= 0; };
         font(12.5);
-        var widths = b.head.map(function (hd, i) { var m = 0; ctx.font = '700 12px ' + FONT; m = ctx.measureText(hd).width; font(12.5); b.rows.forEach(function (r) { var c = r.c[i]; var s = Array.isArray(c) ? c[0] : c; m = Math.max(m, ctx.measureText(String(s)).width); if (Array.isArray(c) && c[1]) m = Math.max(m, ctx.measureText(String(c[1])).width * 0.86); }); return m + 18; });
+        var widths = b.head.map(function (hd, i) { var m = 0; ctx.font = '700 12px ' + FONT; m = ctx.measureText(hd).width; font(12.5); b.rows.forEach(function (r) { var c = r.c[i]; if (c && c.bar) { m = Math.max(m, 150); return; } var s = Array.isArray(c) ? c[0] : c; m = Math.max(m, ctx.measureText(String(s)).width); if (Array.isArray(c) && c[1]) m = Math.max(m, ctx.measureText(String(c[1])).width * 0.86); }); return m + 18; });
         var tot = widths.reduce(function (a, c) { return a + c; }, 0), scale = cw / tot;
         if (scale < 1) { var fs = Math.max(9.5, 12.5 * scale); widths = widths.map(function (w) { return w * scale; }); font(fs); } else widths = widths.map(function (w, i) { return i === 0 ? w + (cw - tot) : w; });
         var fsz = scale < 1 ? Math.max(9.5, 12.5 * scale) : 12.5;
@@ -201,6 +202,11 @@
           var hasSub = r.c.some(function (c) { return Array.isArray(c) && c[1]; }), rh = hasSub ? 40 : 26;
           if (r.cls === 'tot') hl(y - 1, 2, IMG.ink); else if (r.cls === 'hl') box(x0, y, cw, rh, IMG.accSoft);
           r.c.forEach(function (c, i) {
+            if (c && c.bar) { // 달 막대: 청년 = 강조색 · 아님 = 연한 칸 · 계약 전 = 테두리만
+              var bw = xs[i + 1] - xs[i] - 16, cw2 = (bw - 22) / 12;
+              c.bar.forEach(function (v, k) { var bx = xs[i] + 8 + k * (cw2 + 2); if (v === 2) box(bx, y + 8, cw2, 10, IMG.acc); else if (v === 1) box(bx, y + 8, cw2, 10, IMG.soft); else { ctx.strokeStyle = IMG.line; ctx.strokeRect(bx + 0.5, y + 8.5, cw2 - 1, 9); } });
+              return;
+            }
             var main = Array.isArray(c) ? c[0] : c, sub = Array.isArray(c) ? c[1] : '', cc = Array.isArray(c) ? c[2] : '';
             ctx.font = (r.cls === 'tot' || r.cls === 'grp' || cc ? '700 ' : '400 ') + fsz + 'px ' + FONT;
             txt(String(main), isN(i) ? xs[i + 1] - 8 : xs[i] + 8 + (r.cls === 'ind' && i === 0 ? 12 : 0), y + 18, cc === 'ok' ? IMG.ok : cc === 'w' ? IMG.warn : IMG.ink, isN(i) ? 'right' : 'left');
@@ -601,8 +607,8 @@
         { c: [['통합고용세액공제 · 60세 이상', '조특법 §29의8① · 시행령 §26의8④3'], '계약일 60세 이상', r.old ? OK : NO, ''] }
       ];
       var blocks = [{ t: 'table', title: '감면 · 공제별 판정', cls: 'fix', cols: [33, 34, 13, 20], head: ['감면 · 공제', '나이 요건', '판정', '참고'], rows: rows }];
-      if (r.youth) blocks.push({ t: 'table', title: '통합고용 연도별 청년 인정 (매월 말 현재)', head: ['연도', '청년 개월', '달'], num: [1],
-        rows: r.years.map(function (x) { return { c: [x.year + '년', x.months + '개월', x.months ? x.from + '~' + x.to + '월' : '-'] }; }) });
+      if (r.youth) blocks.push({ t: 'table', title: '통합고용 연도별 청년 인정 (매월 말 현재)', cls: 'fix', cols: [12, 52, 14, 22], head: ['연도', '1월 ~ 12월', '청년 개월', '달'], num: [2],
+        rows: r.years.map(function (x) { return { c: [x.year + '년', { bar: x.st }, x.months + '개월', !x.months ? '-' : x.from === x.to ? x.from + '월' : x.from + '~' + x.to + '월'] }; }) });
       var notes = [];
       if (r.milErr) notes.push([r.milErr, 'w']);
       if (r.capped) notes.push(['병역 기간 6년 초과 · 6년까지만 차감', 'w']);

@@ -89,6 +89,8 @@ body.g-calc .chead .ch-note b{color:var(--ink);font-weight:500}
 .fs>h3 .no{color:var(--accent);margin-right:6px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
 .g2>.full{grid-column:1/-1}
+.g2.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2.g4>.span2{grid-column:span 2}
 .f{display:flex;flex-direction:column;gap:3px;min-width:0}
 .f>span{font-size:.88rem;font-weight:700}
 .f>small,.hint{font-size:.78rem;color:var(--muted);line-height:1.5}
@@ -169,6 +171,10 @@ table.t td.ok{color:var(--ok);font-weight:700}
 table.t td.w{color:var(--warn);font-weight:700}
 table.t.fix{table-layout:fixed;min-width:680px}
 table.t.fix td:first-child{white-space:nowrap}
+.mbar{display:flex;gap:2px;padding-top:6px}
+.mbar i{flex:1;height:10px;border-radius:2px;background:var(--soft);border:1px solid var(--line)}
+.mbar i.y{background:var(--accent);border-color:var(--accent)}
+.mbar i.x{background:transparent;border-style:dashed}
 .calc{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:.82rem;background:var(--soft);border-radius:4px;padding:10px 12px;line-height:1.9;overflow-x:auto;white-space:pre}
 .notes{list-style:none;padding:0;margin:0;font-size:.82rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .notes li::before{content:"· "}
@@ -200,13 +206,15 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:900px){
   .pane{scroll-margin-top:84px}
   .layout{grid-template-columns:minmax(0,1fr);gap:20px}
+  .g2.g4{grid-template-columns:1fr 1fr}
   .side{display:none;position:static;border:1px solid var(--line);border-radius:4px;padding:14px;background:var(--paper)}
   .side.open{display:flex}
   .picker{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;font:inherit;font-weight:700;font-size:1rem;width:100%;padding:12px 14px;background:var(--bg);color:var(--ink);border:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);cursor:pointer;text-align:left}
   .picker small{font-weight:500;color:var(--muted);font-size:.8rem}
 }
 @media (max-width:560px){
-  .g2{grid-template-columns:1fr}
+  .g2,.g2.g4{grid-template-columns:1fr}
+  .g2.g4>.span2{grid-column:auto}
   .slip{grid-template-columns:1fr}
   .slip .l{border-right:0}
   .slip tr.pad{display:none}
@@ -813,15 +821,15 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 <section class="pane" id="age" data-title="청년 · 60세 나이 요건 확인" hidden>
   <div class="pane-head"><h2>청년 · 60세 나이 요건 확인</h2><p>생년월일과 병역 기간을 넣으면 창업중소기업 감면 · 중소기업 취업자 감면 · 통합고용세액공제에서 청년이나 60세 이상에 들어가는지 보여드려요.</p></div>
   <div class="cols wide">
-    <div class="form" style="max-width:760px"><div class="fs"><h3>입력</h3>
-      <div class="g2">
+    <div class="form"><div class="fs"><h3>입력</h3>
+      <div class="g2 g4">
         <label class="f"><span>생년월일</span><input type="date" min="1900-01-01" max="2099-12-31" data-k="birth"></label>
         <label class="f"><span>기준일</span><input type="date" min="1900-01-01" max="2099-12-31" data-k="base"><small>창업감면은 창업일 / 취업자 감면 · 통합고용은 근로계약 체결일</small></label>
         <label class="f"><span>병역 시작일 (입영일)</span><input type="date" min="1900-01-01" max="2099-12-31" data-k="ms"><small>병역 없으면 비워 두기</small></label>
         <label class="f"><span>병역 종료일 (전역 · 소집해제일)</span><input type="date" min="1900-01-01" max="2099-12-31" data-k="me"></label>
-      </div>
-      <div class="f"><span>회사 규모 (통합고용 청년 인정 기간)</span>
-        <div class="seg"><label><input type="radio" name="age-size" data-k="size" value="4" checked>중소 · 중견기업<br><small>계약일부터 4년</small></label><label><input type="radio" name="age-size" data-k="size" value="3">그 외 기업<br><small>계약일부터 3년</small></label></div>
+        <div class="f span2"><span>회사 규모 (통합고용 청년 인정 기간)</span>
+          <div class="seg"><label><input type="radio" name="age-size" data-k="size" value="4" checked>중소 · 중견기업<br><small>계약일부터 4년</small></label><label><input type="radio" name="age-size" data-k="size" value="3">그 외 기업<br><small>계약일부터 3년</small></label></div>
+        </div>
       </div>
     </div></div>
     <div class="result" data-out></div>
@@ -869,9 +877,9 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 </dialog>
 <div class="toast" role="status" aria-live="polite"></div>
 <script>/* 새 버전이 올라왔는데 브라우저가 예전 화면을 보여주면 한 번 새로고침 */
-(function(){var PV='202612011400';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
-<script src="taxtable-2026.js?v=202612011400"></script>
-<script src="calc.js?v=202612011400"></script>
-<script src="app.js?v=202612011400"></script>
+(function(){var PV='202612011500';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script src="taxtable-2026.js?v=202612011500"></script>
+<script src="calc.js?v=202612011500"></script>
+<script src="app.js?v=202612011500"></script>
 </body>
 </html>

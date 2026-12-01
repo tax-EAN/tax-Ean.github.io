@@ -534,9 +534,12 @@
     if (youth) { // 통합고용: 매월 말 현재 청년이면 그 달을 셈 · 계약 때 34세 이하면 계약일부터 keep년간 청년
       var k = addDays(addYears(base, keep), -1); tgUntil = k > youthLast ? k : youthLast;
       for (var y = base.getUTCFullYear(); y <= tgUntil.getUTCFullYear(); y++) {
-        var n = 0, f = 0, l = 0;
-        for (var m = 0; m < 12; m++) { var e = new Date(Date.UTC(y, m + 1, 0)); if (e >= base && e <= tgUntil) { n++; if (!f) f = m + 1; l = m + 1; } }
-        years.push({ year: y, months: n, from: f, to: l });
+        var n = 0, f = 0, l = 0, st = []; // st: 달마다 0 계약 전 · 1 청년 아님 · 2 청년
+        for (var m = 0; m < 12; m++) {
+          var e = new Date(Date.UTC(y, m + 1, 0));
+          if (e < base) st.push(0); else if (e <= tgUntil) { st.push(2); n++; if (!f) f = m + 1; l = m + 1; } else st.push(1);
+        }
+        years.push({ year: y, months: n, from: f, to: l, st: st });
       }
     }
     return { real: real, mil: mil, capped: capped, milErr: milErr, adjBirth: adjB, adj: adj, youthLast: youthLast, at60: at60,
