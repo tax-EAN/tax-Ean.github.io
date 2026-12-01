@@ -42,7 +42,7 @@
       '<label class="f"><span>공제대상 가족 수(본인 포함)</span><div class="in"><input type="text" inputmode="numeric" class="int" data-k="fam" value="1"><em>명</em></div><small>본인과 배우자도 각각 1명</small></label>' +
       '<label class="f"><span>그중 8세~20세 자녀 수</span><div class="in"><input type="text" inputmode="numeric" class="int" data-k="kids" value="0"><em>명</em></div></label>' +
       '<label class="f"><span>소득세 원천징수 비율</span><select data-k="ratio"><option value="100" selected>100%(기본)</option><option value="80">80%</option><option value="120">120%</option></select><small>직원이 신청한 경우에만 80%·120%</small></label>' +
-      '<label class="f"><span>요율 적용 연도</span><select data-k="ry"><option value="auto" selected>자동(오늘 날짜 기준)</option><option value="2026">2026년</option><option value="2027">2027년</option></select><small>2027년 1월 급여부터 2027년 요율</small></label>' +
+      '<label class="f"><span>요율 적용 연도</span><select data-k="ry"><option value="auto" selected>자동(오늘 날짜 기준)</option><option value="2026">2026년</option><option value="2027">2027년</option></select><small>2027년 1월 급여부터 2027년 요율 · 고용보험 2.0%는 법 개정 중 · 산재는 12월 말 고시 후 반영</small></label>' +
       '<div class="f" style="justify-content:center;gap:6px"><label class="chk"><input type="checkbox" data-k="noNP">국민연금 제외(만 60세 이상 등)</label><label class="chk"><input type="checkbox" data-k="noEI">고용보험 제외(65세 이후 새로 고용 등)</label></div></div></div>',
     employer: function () {
       var opts = C.INDUSTRY.map(function (g) {
