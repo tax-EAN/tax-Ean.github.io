@@ -3,6 +3,8 @@
   --site-bg:#ffffff; --site-ink:#111418; --site-muted:#59606B; --site-line:#E6E8EC; --site-band:#F5F7FB;
   --site-accent:#1F4FD6; --site-accent-soft:#EEF2FD;
 }
+/* 페이지가 다크 모드를 직접 지원한다고 알림 → 브라우저가 색을 멋대로 뒤집는 강제 다크를 덜 씀 */
+:root:not([data-theme]){color-scheme:light dark}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --site-bg:#14171c; --site-ink:#e8eaee; --site-muted:#a3a9b3; --site-line:#2b3038; --site-band:#1a1f27;
   --site-accent:#9DB4FF; --site-accent-soft:#1d2740;}}
@@ -37,6 +39,11 @@ body.g-page .eyebrow{color:var(--site-accent);font-weight:700;letter-spacing:0}
 
 /* 제목 영역: 화면 끝까지 연한 띠 */
 body.g-page .hero,body.g-inv .wrap>header{background:var(--site-band);box-shadow:0 0 0 100vmax var(--site-band);clip-path:inset(0 -100vmax);padding-block:28px 30px}
+/* 안내문 제목 띠: 그림자 대신 실제 배경을 화면 끝까지 늘림
+   (카카오톡 등 앱 안 브라우저의 강제 다크 모드에서 띠 양옆이 회색으로 끊겨 보이던 문제) */
+body.g-car .wrap>.hero,body.g-inv .wrap>header{box-shadow:none;clip-path:none;
+  margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%)}
+body.g-car,body.g-inv{overflow-x:clip}
 body.g-page h1{font-size:clamp(1.75rem,4.6vw,2.5rem);letter-spacing:-.03em;line-height:1.3}
 @media print{body.g-page .hero,body.g-inv .wrap>header{background:none;box-shadow:none;clip-path:none;padding-block:0}}
 
