@@ -89,7 +89,7 @@ a.card:focus-visible,a.tool:focus-visible{outline:2px solid var(--accent);outlin
 a.tool{display:flex;gap:14px;padding:18px;border-radius:14px;background:var(--soft);text-decoration:none;color:inherit;min-height:116px}
 a.tool:hover{background:var(--accent-soft)}
 .ic{flex:none;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
-.ic.pay{background:#FFF0E6;color:#B4410B}.ic.wh{background:#F1ECFD;color:#5B33C7}.ic.sev{background:#E7F5EF;color:#0E6B52}.ic.lab{background:#EEF2FD;color:#1F4FD6}.ic.tbl{background:#F0F1F4;color:#3A404A}
+.ic.pay{background:#FFF0E6;color:#B4410B}.ic.wh{background:#F1ECFD;color:#5B33C7}.ic.sev{background:#E7F5EF;color:#0E6B52}.ic.lab{background:#EEF2FD;color:#1F4FD6}.ic.tbl{background:#F0F1F4;color:#3A404A}.ic.tax{background:#FFF6DB;color:#8A5A00}
 .tool .tx{display:flex;flex-direction:column;gap:4px;min-width:0}
 .tool .t{font-weight:700;font-size:16px;line-height:1.45}
 .tool .d{font-size:14px;color:var(--muted);line-height:1.55}
@@ -176,6 +176,7 @@ footer .in{padding-block:28px 40px;font-size:14px;color:var(--muted)}
         <button type="button" data-c="wh" aria-pressed="false">원천세</button>
         <button type="button" data-c="sev" aria-pressed="false">퇴직금</button>
         <button type="button" data-c="lab" aria-pressed="false">노무</button>
+        <button type="button" data-c="tax" aria-pressed="false">세금 감면</button>
         <button type="button" data-c="tbl" aria-pressed="false">기준표</button>
       </div>
     </div>
@@ -189,6 +190,7 @@ footer .in{padding-block:28px 40px;font-size:14px;color:var(--muted)}
       <a class="tool" data-c="lab" href="tools/salary-calculator/#hol"><span class="ic lab">노</span><span class="tx"><span class="t">주휴수당 · 근로시간 계산기</span><span class="d">주단위·월단위(주차별) 주휴수당과 발생 요건, 주·월 소정근로시간 계산</span></span></a>
       <a class="tool" data-c="lab" href="tools/salary-calculator/#annual"><span class="ic lab">노</span><span class="tx"><span class="t">연차 발생일수 계산기</span><span class="d">입사일 기준·회계연도 기준으로 연차가 언제 몇 일 생기고 언제까지 쓰는지</span></span></a>
       <a class="tool" data-c="lab" href="tools/salary-calculator/#leave"><span class="ic lab">노</span><span class="tx"><span class="t">통상임금 · 연차수당 · 일할계산 · 수당 계산기</span><span class="d">미사용 연차수당, 입사·퇴사 달 일할계산, 연장·야간·휴일수당, 최저임금 확인</span></span></a>
+      <a class="tool" data-c="tax" href="tools/salary-calculator/#age"><span class="ic tax">감</span><span class="tx"><span class="t">청년 · 60세 나이 요건 계산기</span><span class="d">병역 기간을 빼고 창업중소기업 감면 · 중소기업 취업자 감면 · 통합고용세액공제 청년 · 60세 이상 해당 여부</span></span></a>
       <a class="tool" data-c="tbl" href="tools/salary-calculator/#rates"><span class="ic tbl">표</span><span class="tx"><span class="t">2026년 4대보험 · 업종별 산재보험 요율표</span><span class="d">국민연금·건강·장기요양·고용보험 요율과 상·하한, 사업종류별 산재보험료율</span></span></a>
     </div>
     <p class="empty" id="empty" hidden>찾는 내용이 없어요. 다른 말로 찾아보시거나 세무사무실에 공유해주세요.</p>
