@@ -103,11 +103,13 @@
         h += '<div class="slip">' + side(b.left, 'l') + side(b.right, 'r') + '<div class="fin"><b>' + esc(b.fin[0]) + '</b><span>' + esc(b.fin[1]) + '</span></div></div>';
       } else if (b.t === 'table') {
         var isN = function (i) { return (b.num || []).indexOf(i) >= 0; };
-        h += '<div class="tw"><table class="t"><thead><tr>' + b.head.map(function (x, i) { return '<th' + (isN(i) ? ' class="n"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
+        h += '<div class="tw"><table class="t' + (b.cls ? ' ' + b.cls : '') + '">' + (b.cols ? '<colgroup>' + b.cols.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' : '') + '<thead><tr>' + b.head.map(function (x, i) { return '<th' + (isN(i) ? ' class="n"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
         b.rows.forEach(function (r) {
           h += '<tr' + (r.cls ? ' class="' + r.cls + '"' : '') + '>' + r.c.map(function (x, i) {
-            var main = Array.isArray(x) ? x[0] : x, sub = Array.isArray(x) ? x[1] : '';
-            return '<td' + (isN(i) ? ' class="n"' : '') + '>' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</td>';
+            // 칸 = 글자 | [글자, 작은 글씨, 색(ok 초록 · w 빨강)]
+            var main = Array.isArray(x) ? x[0] : x, sub = Array.isArray(x) ? x[1] : '', cc = Array.isArray(x) ? x[2] || '' : '';
+            var cl = [isN(i) ? 'n' : '', cc].join(' ').trim();
+            return '<td' + (cl ? ' class="' + cl + '"' : '') + '>' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</td>';
           }).join('') + '</tr>';
         });
         h += '</tbody></table></div>';
@@ -116,7 +118,7 @@
       h += '</div>';
     });
     if (doc.notes && doc.notes.length) h += '<ul class="notes">' + doc.notes.map(function (n) { return '<li' + (n[1] ? ' class="' + n[1] + '"' : '') + '>' + esc(n[0]) + '</li>'; }).join('') + '</ul>';
-    h += '<div class="acts noprint"><button class="btn main" type="button" data-act="img">이미지로 보내기</button><button class="btn" type="button" data-act="link">링크 복사</button><button class="btn" type="button" data-act="print">인쇄</button>' + (doc.xlsx ? '<button class="btn" type="button" data-act="xlsx">엑셀로 저장</button>' : '') + '</div>';
+    h += '<div class="acts noprint"><button class="btn main" type="button" data-act="img">이미지로 보내기</button>' + (doc.nolink ? '' : '<button class="btn" type="button" data-act="link">링크 복사</button>') + '<button class="btn" type="button" data-act="print">인쇄</button>' + (doc.xlsx ? '<button class="btn" type="button" data-act="xlsx">엑셀로 저장</button>' : '') + '</div>';
     return h;
   }
 
@@ -186,7 +188,7 @@
       } else if (b.t === 'table') {
         var cols = b.head.length, isN = function (i) { return (b.num || []).indexOf(i) >= 0; };
         font(12.5);
-        var widths = b.head.map(function (hd, i) { var m = 0; ctx.font = '700 12px ' + FONT; m = ctx.measureText(hd).width; font(12.5); b.rows.forEach(function (r) { var c = r.c[i]; var s = Array.isArray(c) ? c[0] : c; m = Math.max(m, ctx.measureText(String(s)).width); }); return m + 18; });
+        var widths = b.head.map(function (hd, i) { var m = 0; ctx.font = '700 12px ' + FONT; m = ctx.measureText(hd).width; font(12.5); b.rows.forEach(function (r) { var c = r.c[i]; var s = Array.isArray(c) ? c[0] : c; m = Math.max(m, ctx.measureText(String(s)).width); if (Array.isArray(c) && c[1]) m = Math.max(m, ctx.measureText(String(c[1])).width * 0.86); }); return m + 18; });
         var tot = widths.reduce(function (a, c) { return a + c; }, 0), scale = cw / tot;
         if (scale < 1) { var fs = Math.max(9.5, 12.5 * scale); widths = widths.map(function (w) { return w * scale; }); font(fs); } else widths = widths.map(function (w, i) { return i === 0 ? w + (cw - tot) : w; });
         var fsz = scale < 1 ? Math.max(9.5, 12.5 * scale) : 12.5;
@@ -199,9 +201,9 @@
           var hasSub = r.c.some(function (c) { return Array.isArray(c) && c[1]; }), rh = hasSub ? 40 : 26;
           if (r.cls === 'tot') hl(y - 1, 2, IMG.ink); else if (r.cls === 'hl') box(x0, y, cw, rh, IMG.accSoft);
           r.c.forEach(function (c, i) {
-            var main = Array.isArray(c) ? c[0] : c, sub = Array.isArray(c) ? c[1] : '';
-            ctx.font = (r.cls === 'tot' || r.cls === 'grp' ? '700 ' : '400 ') + fsz + 'px ' + FONT;
-            txt(String(main), isN(i) ? xs[i + 1] - 8 : xs[i] + 8 + (r.cls === 'ind' && i === 0 ? 12 : 0), y + 18, IMG.ink, isN(i) ? 'right' : 'left');
+            var main = Array.isArray(c) ? c[0] : c, sub = Array.isArray(c) ? c[1] : '', cc = Array.isArray(c) ? c[2] : '';
+            ctx.font = (r.cls === 'tot' || r.cls === 'grp' || cc ? '700 ' : '400 ') + fsz + 'px ' + FONT;
+            txt(String(main), isN(i) ? xs[i + 1] - 8 : xs[i] + 8 + (r.cls === 'ind' && i === 0 ? 12 : 0), y + 18, cc === 'ok' ? IMG.ok : cc === 'w' ? IMG.warn : IMG.ink, isN(i) ? 'right' : 'left');
             if (sub) { ctx.font = '400 ' + (fsz - 2) + 'px ' + FONT; txt(String(sub), isN(i) ? xs[i + 1] - 8 : xs[i] + 8, y + 33, IMG.muted, isN(i) ? 'right' : 'left'); }
           });
           y += rh; hl(y, 1);
@@ -581,6 +583,36 @@
         sum: [S('근무일수', won(r.workDays), '일'), S('근속', r.years + '년 ' + r.months, '개월'), S('지금 사용 가능한 연차', wonD(r.active), '일', true), S('다음 발생', r.next ? C.ymd(r.next.when).slice(2).replace(/-/g, '.') : '-', r.next ? ' ' + wonD(r.next.days) + '일' : '')],
         blocks: [{ t: 'table', title: '연차 발생표', head: ['구분', '발생일', '일수', '사용 기한', '상태'], num: [2], rows: rows }],
         notes: notes });
+    },
+
+    age: function (pane, o) {
+      var T = '청년 · 60세 나이 요건 판정 결과';
+      var r = C.ageReq({ birth: o.birth, base: o.base, ms: o.ms, me: o.me, keepYears: o.size });
+      if (r.empty) { DOCS[pane.id] = null; $('[data-out]', pane).innerHTML = '<div class="r-head"><h3>' + T + '</h3></div><p class="muted">생년월일과 기준일을 넣어주세요.</p>'; return; }
+      if (r.error) return err(pane, T, r.error);
+      var OK = ['해당', '', 'ok'], NO = ['해당 없음', '', 'w'], LATE = ['취업 기한 지남', '', 'w'];
+      var ym = function (d) { return d.getUTCFullYear() + '년 ' + (d.getUTCMonth() + 1) + '월분까지'; };
+      var lateTxt = r.empEnd.replace(/-/g, '.') + '까지 취업분만';
+      var rows = [
+        { c: [['창업중소기업 감면 · 청년창업', '조특법 §6① · 시행령 §5①'], '창업 당시 15~34세 (병역 6년 한도 차감)', r.youth ? OK : NO, '법인은 대표자가 최대주주'] },
+        { c: [['중소기업 취업자 감면 · 청년', '조특법 §30① · 시행령 §27①1'], '계약일 15~34세 (병역 6년 한도 차감)', r.youth ? (r.empLate ? LATE : OK) : NO, r.youth ? (r.empLate ? lateTxt : '90% · ' + ym(r.empYouthEnd)) : ''] },
+        { c: [['중소기업 취업자 감면 · 60세 이상', '조특법 §30① · 시행령 §27①2'], '계약일 60세 이상 (병역 차감 없음)', r.old ? (r.empLate ? LATE : OK) : NO, r.old ? (r.empLate ? lateTxt : '70% · ' + ym(r.empOldEnd)) : ''] },
+        { c: [['통합고용세액공제 · 청년', '조특법 §29의8① · 시행령 §26의8④1'], '매월 말 15~34세 (병역 차감) · 계약 때 34세 이하면 ' + r.keep + '년간', r.youth ? OK : NO, r.youth ? C.ymd(r.tgUntil) + '까지 청년' : ''] },
+        { c: [['통합고용세액공제 · 60세 이상', '조특법 §29의8① · 시행령 §26의8④3'], '계약일 60세 이상', r.old ? OK : NO, ''] }
+      ];
+      var blocks = [{ t: 'table', title: '감면 · 공제별 판정', cls: 'fix', cols: [33, 34, 13, 20], head: ['감면 · 공제', '나이 요건', '판정', '참고'], rows: rows }];
+      if (r.youth) blocks.push({ t: 'table', title: '통합고용 연도별 청년 인정 (매월 말 현재)', head: ['연도', '청년 개월', '달'], num: [1],
+        rows: r.years.map(function (x) { return { c: [x.year + '년', x.months + '개월', x.months ? x.from + '~' + x.to + '월' : '-'] }; }) });
+      var notes = [];
+      if (r.milErr) notes.push([r.milErr, 'w']);
+      if (r.capped) notes.push(['병역 기간 6년 초과 · 6년까지만 차감', 'w']);
+      if (r.empLate && (r.youth || r.old)) notes.push(['중소기업 취업자 감면은 ' + lateTxt + ' (연장 개정 여부 확인)', 'w']);
+      notes.push(['취업자 감면 연 200만원 한도 · 감면 기간은 처음 감면받은 취업일부터']);
+      if (r.youth) notes.push(['청년 상시근로자 수 = 청년 개월 ÷ 그해 개월 수 · 매월 말 근무 중인 달만 셈']);
+      show(pane, { title: T, nolink: true,
+        cond: '생년월일 ' + o.birth + ' · 기준일 ' + o.base + (r.mil ? ' · 병역 ' + o.ms + ' ~ ' + o.me + ' · 병역 뺀 생일 ' + C.ymd(r.adjBirth) : ''),
+        sum: [S('만 나이', r.real, '세'), S('차감 병역 기간', won(r.mil), '일'), S('병역 뺀 나이', r.adj, '세', true), S('34세 이하 마지막 날', C.ymd(r.youthLast), ''), S('60세 되는 날', C.ymd(r.at60), '')],
+        blocks: blocks, notes: notes });
     },
 
     ord: function (pane, o) {

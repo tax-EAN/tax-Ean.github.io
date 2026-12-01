@@ -509,7 +509,44 @@
     return { rows: rows, total: rows.reduce(function (s, r) { return s + r.amount; }, 0) };
   }
 
+  /* ---------- 청년 · 60세 나이 요건 (조특법 §6 · §29의8 · §30, 시행령 §5 · §11의2⑧ · §26의8④ · §27①) ---------- */
+  var AGE_EMP_END = '2026-12-31'; // 중소기업 취업자 감면 취업 기한 (조특법 §30①) · 법이 연장되면 이 날짜만 고칠 것
+  function addYears(d, n) { return new Date(Date.UTC(d.getUTCFullYear() + n, d.getUTCMonth(), d.getUTCDate())); } // 2/29 → 평년엔 3/1
+  function ageOn(b, on) { // 만 나이 (출생일 산입, 민법 §158)
+    var a = on.getUTCFullYear() - b.getUTCFullYear();
+    if (on.getUTCMonth() * 100 + on.getUTCDate() < b.getUTCMonth() * 100 + b.getUTCDate()) a--;
+    return a;
+  }
+  // o: {birth, base(창업일 · 근로계약 체결일), ms, me(병역 시작 · 종료일), keepYears(통합고용 청년 인정 4 · 3년)}
+  function ageReq(o) {
+    var b = D(o.birth), base = D(o.base), ms = D(o.ms), me = D(o.me);
+    if (!b || !base) return { empty: true };
+    if (base < b) return { error: '기준일이 생년월일보다 앞이에요. 날짜를 확인해주세요.' };
+    var mil = 0, capped = false, milErr = '';
+    if (ms && me) {
+      if (me < ms) milErr = '병역 종료일이 시작일보다 앞이라 병역 기간은 빼지 않음';
+      else { var cap = addDays(addYears(ms, 6), -1); capped = me > cap; mil = daysBetween(ms, capped ? cap : me); } // 6년 한도
+    } else if (ms || me) milErr = '병역 시작일 · 종료일을 둘 다 넣어야 병역 기간을 뺌';
+    var real = ageOn(b, base), adjB = addDays(b, mil), adj = ageOn(adjB, base);
+    var youthLast = addDays(addYears(adjB, 35), -1), at60 = addYears(b, 60);
+    var youth = real >= 15 && adj <= 34, old = real >= 60, keep = +o.keepYears === 3 ? 3 : 4;
+    var tgUntil = null, years = [];
+    if (youth) { // 통합고용: 매월 말 현재 청년이면 그 달을 셈 · 계약 때 34세 이하면 계약일부터 keep년간 청년
+      var k = addDays(addYears(base, keep), -1); tgUntil = k > youthLast ? k : youthLast;
+      for (var y = base.getUTCFullYear(); y <= tgUntil.getUTCFullYear(); y++) {
+        var n = 0, f = 0, l = 0;
+        for (var m = 0; m < 12; m++) { var e = new Date(Date.UTC(y, m + 1, 0)); if (e >= base && e <= tgUntil) { n++; if (!f) f = m + 1; l = m + 1; } }
+        years.push({ year: y, months: n, from: f, to: l });
+      }
+    }
+    return { real: real, mil: mil, capped: capped, milErr: milErr, adjBirth: adjB, adj: adj, youthLast: youthLast, at60: at60,
+      youth: youth, old: old, keep: keep, tgUntil: tgUntil, years: years,
+      empLate: base > D(AGE_EMP_END), empEnd: AGE_EMP_END,
+      empYouthEnd: addDays(addYears(base, 5), -1), empOldEnd: addDays(addYears(base, 3), -1) }; // 취업일부터 5년 · 3년이 되는 날
+  }
+
   var api = {
+    ageReq: ageReq,
     RATES: RATES, RATES_Y: RATES_Y, useYear: useYear, INDUSTRY: INDUSTRY, floor10: floor10, unit: unit,
     tableTax: tableTax, incomeTax: incomeTax, kidDeduction: kidDeduction, nontaxSplit: nontaxSplit,
     salary: salary, salaryReverse: salaryReverse, daily: daily, dailyReverse: dailyReverse,
