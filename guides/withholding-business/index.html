@@ -70,6 +70,16 @@ th{font-family:var(--f-display);font-weight:600;font-size:.88rem;color:var(--mut
 td.r,th.r{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
 tr.nat td:first-child{color:var(--nat);font-weight:700}
 tr.loc td:first-child{color:var(--loc);font-weight:700}
+/* 휴대폰: 표를 줄마다 카드처럼 세로로 펼쳐 잘리지 않게 */
+@media (max-width:600px){
+  .tbl.stack{overflow:visible}
+  .tbl.stack table{min-width:0}
+  .tbl.stack thead{display:none}
+  .tbl.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}
+  .tbl.stack td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:0;text-align:right}
+  .tbl.stack td:first-child{font-family:var(--f-display);font-size:1.05rem;padding-bottom:6px;text-align:left}
+  .tbl.stack td[data-l]::before{content:attr(data-l);color:var(--muted);font-family:var(--f-body);font-size:.88rem;text-align:left;flex:none}
+}
 
 .part{font-family:var(--f-display);font-weight:700;font-size:15px;padding:8px 12px;border-radius:4px}
 .part.nat{background:var(--nat-soft);color:var(--nat)}
@@ -150,11 +160,11 @@ footer{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padd
 
 <section id="when">
   <h2><span class="no">1</span>언제 · 얼마를 신고하나요?</h2>
-  <div class="tbl"><table>
+  <div class="tbl stack"><table>
     <thead><tr><th>신고</th><th>어디서</th><th class="r">세율</th><th class="r">예: 2,000,000원</th><th>기한</th></tr></thead>
     <tbody>
-      <tr class="nat"><td>원천세 (소득세)</td><td>홈택스</td><td class="r">지급액 × 3%</td><td class="r">60,000</td><td rowspan="2">지급한 달의<br><b>다음 달 10일</b></td></tr>
-      <tr class="loc"><td>지방소득세</td><td>위택스</td><td class="r">소득세 × 10%</td><td class="r">6,000</td></tr>
+      <tr class="nat"><td>원천세 (소득세)</td><td data-l="어디서">홈택스</td><td class="r" data-l="세율">지급액 × 3%</td><td class="r" data-l="예: 2,000,000원">60,000</td><td data-l="기한"><span>지급한 달의 <b>다음 달 10일</b></span></td></tr>
+      <tr class="loc"><td>지방소득세</td><td data-l="어디서">위택스</td><td class="r" data-l="세율">소득세 × 10%</td><td class="r" data-l="예: 2,000,000원">6,000</td><td data-l="기한"><span>지급한 달의 <b>다음 달 10일</b></span></td></tr>
     </tbody>
   </table></div>
   <ul class="check">

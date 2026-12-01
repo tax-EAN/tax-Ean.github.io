@@ -21,6 +21,13 @@
 .site-bar nav{margin-left:auto;display:flex;gap:2px}
 .site-bar nav a{padding:8px 10px;border-radius:8px;color:var(--site-muted);text-decoration:none;font-size:15px}
 .site-bar nav a:hover{color:var(--site-accent);background:var(--site-accent-soft)}
+.site-bar .brand{white-space:nowrap}
+/* 휴대폰: 머리줄이 두 줄로 꺾이지 않게 */
+@media (max-width:420px){
+  .site-bar .in{gap:8px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  .site-bar .brand{font-size:15px;gap:8px}
+  .site-bar nav a{padding:8px 6px;font-size:14px}
+}
 @media print{.site-bar{display:none}}
 
 /* 가이드·계산기 공통 색: 흰 바탕 + 파랑 강조 */
