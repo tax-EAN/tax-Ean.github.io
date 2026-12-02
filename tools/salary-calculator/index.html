@@ -748,7 +748,7 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
       </div>
       <div class="fs"><h3>4대보험</h3>
         <div class="g2">
-          <label class="f full"><span>입사·퇴사 구분</span><select data-k="ins"><option value="auto" selected>날짜로 자동 판정</option><option value="in">중도입사</option><option value="out">중도퇴사</option></select><small>중도입사(1일 아님)는 고용보험만, 중도퇴사는 국민연금·건강·장기요양을 한 달치로 계산해요.</small></label>
+          <label class="f full"><span>입사·퇴사 구분</span><select data-k="ins"><option value="auto" selected>날짜로 자동 판정</option><option value="in">중도입사</option><option value="out">중도퇴사</option></select><small>중도입사(1일 아님)는 고용보험만, 중도퇴사는 국민연금은 한 달치, 건강·장기요양은 이번 달 과세 지급액으로 계산해요(차이는 퇴직정산).</small></label>
           <label class="f full"><span>보수월액(국민연금·건강보험 신고 금액)</span><div class="in"><input type="text" inputmode="numeric" class="money" data-k="ib"><em>원</em></div><small class="ibh">비워두면 월 과세 금액 합계로 계산</small></label>
         </div>
       </div>
@@ -885,8 +885,8 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 <div class="toast" role="status" aria-live="polite"></div>
 <script>/* 새 버전이 올라왔는데 브라우저가 예전 화면을 보여주면 한 번 새로고침 */
 (function(){var PV='202612021700';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
-<script src="taxtable-2026.js?v=202612021700"></script>
-<script src="calc.js?v=202612021700"></script>
-<script src="app.js?v=202612021700"></script>
+<script src="taxtable-2026.js?v=202612021800"></script>
+<script src="calc.js?v=202612021800"></script>
+<script src="app.js?v=202612021800"></script>
 </body>
 </html>

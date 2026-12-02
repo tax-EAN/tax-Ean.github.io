@@ -736,28 +736,31 @@
       var ibh = $('.ibh', pane); if (ibh) ibh.textContent = o.ib > 0 ? '직접 넣은 보수월액으로 계산' : '비워두면 월 과세 금액 합계(' + won(taxM) + '원)로 계산';
       var npB = on && base > 0 ? Math.min(R.np.max, Math.max(R.np.min, Math.floor(base / 1000) * 1000)) : 0;
       var np = C.floor10(npB * R.np.rate);
-      var hi = on && base > 0 ? Math.min(R.hi.capEach, Math.max(C.floor10(base * R.hi.rate), R.hi.floorTotal / 2)) : 0;
+      // 건강보험: 퇴사 달은 이번 달 과세 지급액(일할)으로 공제 · 차이는 퇴직정산에서 (하한 적용 안 함)
+      var hiOut = kind === 'out', hiB = !on ? 0 : hiOut ? taxP : base;
+      var hi = hiB > 0 ? Math.min(R.hi.capEach, hiOut ? C.floor10(hiB * R.hi.rate) : Math.max(C.floor10(hiB * R.hi.rate), R.hi.floorTotal / 2)) : 0;
       var ltc = C.floor10(hi * R.ltc.incomeRate / R.hi.total);
       var ei = C.floor10(taxP * R.ei.emp), ins = np + hi + ltc + ei;
       var off = on ? null : '미부과';
       var irows = [
         { c: [['국민연금', on ? '보수월액 기준 한 달치' : '입사한 달 없음'], off ? '—' : won(npB), off ? '—' : pc(R.np.rate), off || won(np)] },
-        { c: [['건강보험', on ? '보수월액 기준 한 달치' : '입사한 달 없음'], off ? '—' : won(base), off ? '—' : pc(R.hi.rate), off || won(hi)] },
+        { c: [['건강보험', !on ? '입사한 달 없음' : hiOut ? '이번 달 과세 지급액 · 퇴직정산 따로' : '보수월액 기준 한 달치'], off ? '—' : won(hiB), off ? '—' : pc(R.hi.rate), off || won(hi)] },
         { c: ['장기요양보험', off ? '—' : won(hi), off ? '—' : [(R.ltc.ofHi * 100).toFixed(2) + '%', '건강보험료 대비'], off || won(ltc)] },
         { c: [['고용보험', '이번 달 과세 지급액'], won(taxP), pc(R.ei.emp), won(ei)] },
         { c: ['공제 합계', '', '', won(ins)], cls: 'tot' }];
       var notes = [['원 단위 미만은 버렸어요. 4대보험은 10원 미만을 버렸어요.']];
       if (fixed) notes.push(['일할 체크를 푼 수당은 월 금액 그대로 넣었어요.']);
-      notes.push(['국민연금·건강보험·장기요양은 보수월액(신고 금액) 기준 한 달치, 고용보험은 이번 달 과세 지급액(비과세 제외)으로 계산했어요.'],
-        ['국민연금·건강보험은 1일 입사가 아니면 입사한 달에는 부과하지 않고, 퇴사한 달에는 일할 없이 한 달치를 부과해요.']);
+      notes.push(['국민연금은 보수월액(신고 금액) 기준 한 달치, 고용보험은 이번 달 과세 지급액(비과세 제외)으로 계산했어요.'],
+        ['건강보험·장기요양은 퇴사한 달은 이번 달 과세 지급액으로, 그 밖의 달은 보수월액 기준 한 달치로 계산했어요. 퇴사한 달 공단 고지(한 달치)와의 차이는 퇴직정산에서 맞춰요.'],
+        ['국민연금·건강보험은 1일 입사가 아니면 입사한 달에는 부과하지 않아요.']);
       if (kind === 'in' && ed !== p.monthDays && o.ins !== 'in') notes.push(['같은 달에 입사하고 퇴사했다면 국민연금 부과 여부를 공단에 확인해주세요.', 'w']);
-      notes.push(['건강보험 퇴직정산 보험료는 포함하지 않았어요. 따로 확인해주세요.'], [ROUNDNOTE]);
+      notes.push([ROUNDNOTE]);
       show(pane, { title: '일할계산 결과', cond: o.s + ' ~ ' + o.e + ' · ' + p.label + ' · ' + p.num + ' / ' + p.den + (o.method === 'weekday' ? '일(평일)' : '일') + ' (' + (p.ratio * 100).toFixed(2) + '%)',
         sum: [S('이번 달 지급액(세전)', won(tp)), S('4대보험 공제', won(ins)), S('공제 후 금액(소득세 전)', won(tp - ins), '원', true)],
         blocks: [{ t: 'table', title: '지급 내역', head: ['항목', '월 금액', '지급 금액'], num: [1, 2], rows: rows },
           { t: 'table', title: '4대보험 공제(근로자 부담) · ' + kindName, head: ['항목', '기준 금액', '요율', '공제액'], num: [1, 2, 3], rows: irows }],
         notes: notes,
-        xlsx: function () { return proXlsx(o, p, items, { kind: kind, taxM: taxM, taxP: taxP, base: base, npB: npB, np: np, hi: hi, ltc: ltc, ei: ei, ins: ins, tm: tm, tp: tp }); } });
+        xlsx: function () { return proXlsx(o, p, items, { kind: kind, taxM: taxM, taxP: taxP, base: base, npB: npB, np: np, hiB: hiB, hi: hi, ltc: ltc, ei: ei, ins: ins, tm: tm, tp: tp }); } });
     },
 
     ot: function (pane, o) {
@@ -1278,12 +1281,12 @@
     rows.push({ c: [lb('과세 합계', 3), { f: 'SUMIF(' + rng('B') + ',"과세",' + rng('D') + ')', v: r.taxM, s: X.num }, { f: 'SUMIF(' + rng('B') + ',"과세",' + rng('E') + ')', v: r.taxP, s: X.num }, mu('비과세 빼고')] }); // TX
     rows.push({ c: [lb('보수월액(신고)'), { v: o.ib > 0 ? o.ib : '', s: X.inNum }, lb('적용'), { f: 'IF(B' + IB + '>0,B' + IB + ',D' + TX + ')', v: r.base, s: X.num }, mu('국민연금 · 건강보험 기준 · 비우면 월 과세 합계', 2)] }); // IB
     rows.push(gap, band('② 4대보험 공제 (근로자 부담)'), { c: [hd('항목'), hd('기준 금액'), hd('요율'), hd('공제액'), hd('비고', 2)] });
-    var on = r.kind !== 'in', A = '$D$' + IB, cut = '$D$5="중도입사"';
+    var A = '$D$' + IB, cut = '$D$5="중도입사"', out = '$D$5="중도퇴사"';
     rows.push(
       { c: [lb('국민연금'), { f: 'IF(OR(' + cut + ',' + A + '<=0),0,MIN(' + R.np.max + ',MAX(' + R.np.min + ',ROUNDDOWN(' + A + ',-3))))', v: r.npB, s: X.num }, { v: R.np.rate, s: X.inPct },
         { f: 'ROUNDDOWN(B' + I0 + '*C' + I0 + ',-1)', v: r.np, s: X.num }, mu('한 달치 · 기준소득월액 ' + won(R.np.min / 10000) + '만~' + won(R.np.max / 10000) + '만원', 2)] },
-      { c: [lb('건강보험'), { f: 'IF(' + cut + ',0,' + A + ')', v: on ? r.base : 0, s: X.num }, { v: R.hi.rate, s: X.inPct },
-        { f: 'IF(B' + (I0 + 1) + '<=0,0,MIN(' + R.hi.capEach + ',MAX(' + R.hi.floorTotal / 2 + ',ROUNDDOWN(B' + (I0 + 1) + '*C' + (I0 + 1) + ',-1))))', v: r.hi, s: X.num }, mu('한 달치 · 중도입사면 0', 2)] },
+      { c: [lb('건강보험'), { f: 'IF(' + cut + ',0,IF(' + out + ',E' + TX + ',' + A + '))', v: r.hiB, s: X.num }, { v: R.hi.rate, s: X.inPct },
+        { f: 'IF(B' + (I0 + 1) + '<=0,0,MIN(' + R.hi.capEach + ',IF(' + out + ',ROUNDDOWN(B' + (I0 + 1) + '*C' + (I0 + 1) + ',-1),MAX(' + R.hi.floorTotal / 2 + ',ROUNDDOWN(B' + (I0 + 1) + '*C' + (I0 + 1) + ',-1)))))', v: r.hi, s: X.num }, mu('퇴사 달 = 이번 달 과세 지급액 · 중도입사면 0', 2)] },
       { c: [lb('장기요양보험'), { f: 'D' + (I0 + 1), v: r.hi, s: X.num }, { v: R.ltc.incomeRate / R.hi.total, s: X.inPct }, { f: 'ROUNDDOWN(B' + (I0 + 2) + '*C' + (I0 + 2) + ',-1)', v: r.ltc, s: X.num }, mu('건강보험료 대비', 2)] },
       { c: [lb('고용보험'), { f: 'E' + TX, v: r.taxP, s: X.num }, { v: R.ei.emp, s: X.inPct }, { f: 'ROUNDDOWN(B' + (I0 + 3) + '*C' + (I0 + 3) + ',-1)', v: r.ei, s: X.num }, mu('이번 달 과세 지급액', 2)] },
       { c: [{ v: '공제 합계', s: X.totTx, n: 3 }, { f: 'SUM(D' + I0 + ':D' + (I0 + 3) + ')', v: r.ins, s: X.totNum }, { v: '', s: X.totTx, n: 2 }] }, // IT
@@ -1292,7 +1295,7 @@
       { h: 32, c: [{ v: '공제 후 금액(소득세 전)', s: X.payL, n: 2 }, { f: 'C' + RS + '-E' + RS, v: r.tp - r.ins, s: X.payV, n: 4 }] },
       gap,
       { c: [{ v: '※ 지급 금액 원 미만 버림 · 4대보험 10원 미만 버림 · 일할 X = 월 금액 그대로', s: X.note, n: 6 }] },
-      { c: [{ v: '※ 국민연금 · 건강보험 · 장기요양 = 보수월액 기준 한 달치 (1일 아닌 날 입사한 달은 없음) · 고용보험 = 이번 달 과세 지급액', s: X.note, n: 6 }] },
+      { c: [{ v: '※ 국민연금 = 보수월액 기준 한 달치 · 건강보험 · 장기요양 = 퇴사 달은 이번 달 과세 지급액, 그 밖은 보수월액 한 달치 · 고용보험 = 이번 달 과세 지급액 · 1일 아닌 날 입사한 달은 국민연금 · 건강보험 없음', s: X.note, n: 6 }] },
       { c: [{ v: '※ 건강보험 퇴직정산분 별도 · 요율 ' + R.year + '년 기준', s: X.note, n: 6 }] });
     return { name: '일할계산_' + o.s + '.xlsx', blob: xlsxBook([
       { name: '일할계산', cols: [16, 12, 11, 14, 14, 20], rows: rows,
