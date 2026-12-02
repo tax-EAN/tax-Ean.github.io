@@ -364,7 +364,8 @@
             { c: [['건강보험료', '정산 보수월액 × 3.595%'], won(r.hiM), charge, won(r.hiDue)] },
             { c: [['장기요양보험료', '건강보험료 × ' + pc(R.ltc.ofHi)], won(r.ltcM), charge, won(r.ltcDue)] }] },
           { t: 'table', title: '3. 정산(근로자분)', head: ['항목', '내야 할 보험료', '이미 낸 보험료', '차액'], num: [1, 2, 3], rows: rows }],
-        notes: notes });
+        notes: notes,
+        xlsx: function () { return hisXlsx(o, mm, r, { months: months, charge: charge, pm: pm }); } });
     },
 
     table: function (pane, o) {
@@ -1296,6 +1297,59 @@
     return { name: '일할계산_' + o.s + '.xlsx', blob: xlsxBook([
       { name: '일할계산', cols: [16, 12, 11, 14, 14, 20], rows: rows,
         dv: [{ ref: 'F4', list: '역일수,30일,근무일' }, { ref: 'B5', list: '자동,중도입사,중도퇴사' }, { ref: rng('B'), list: '과세,비과세' }, { ref: rng('C'), list: 'O,X' }] }
+    ]) };
+  }
+
+  // 건강보험 퇴직정산 엑셀 (한 장): 노란 칸 = 입력, 나머지 = 화면과 같은 계산식 (calc.js hiMonths · hiSettle · hiMonthlyPaid) · 줄 번호 고정
+  function hisXlsx(o, mm, r, x) {
+    var lb = function (v, k) { return { v: v, s: X.lb, n: k }; }, hd = function (v, k) { return { v: v, s: X.hd, n: k }; }, mu = function (v, k) { return { v: v, s: X.mu, n: k }; };
+    var band = function (v) { return { h: 22, c: [{ v: v, s: X.band, n: 6 }] }; }, gap = { h: 8, c: [] };
+    var cap = R.hi.capEach, lr = R.ltc.incomeRate / R.hi.total, direct = o.paidMode === 'direct', pm = x.pm || { hi: 0, ltc: 0 };
+    var DIR = '직접 입력', mode = direct ? DIR : '보수월액 기준', isD = 'B20="' + DIR + '"';
+    var verdict = r.diff > 0 ? '추가로 낼 금액 (근로자)' : r.diff < 0 ? '돌려받을 금액 (근로자)' : '정산 차액';
+    var rows = [
+      { h: 34, c: [{ v: '건강보험 퇴직정산 모의계산', s: X.title, n: 5 }, { v: '노란 칸 = 입력', s: X.badge }] },                                        // 1
+      { c: [{ v: '※ 모의계산 – 실제 정산 금액은 공단 고지 금액 기준', s: X.noteR, n: 6 }] },                                                          // 2
+      gap,                                                                                                                                         // 3
+      { c: [lb('회사명'), { v: '', s: X.inTx, n: 2 }, lb('성명'), { v: '', s: X.inTx, n: 2 }] },                                                  // 4
+      { c: [lb('입사일(취득일)'), { v: xSerial(o.join), s: X.inDate }, lb('퇴직일'), { v: xSerial(o.retire), s: X.inDate }, lb('정산 연도'), { f: 'YEAR(D5)', v: mm.year, s: X.txc }] }, // 5
+      { c: [{ v: '', s: X.lb }, hd('자동'), hd('직접'), hd('적용'), mu('', 2)] },                                                                   // 6
+      { c: [lb('근무월수'), { f: 'MAX(0,MONTH(D5)-IF(YEAR(B5)=F5,MONTH(B5),1)+1)', v: mm.workMonths, s: X.num }, { v: o.monthsOv > 0 ? o.monthsOv : '', s: X.inNum },
+        { f: 'IF(C7>0,C7,B7)', v: x.months, s: X.num }, mu('보수총액을 나누는 달 수 (입사한 달 포함)', 2)] },                                         // 7
+      { c: [lb('부과월수'), { f: 'MAX(0,MONTH(D5)-IF(YEAR(B5)=F5,MONTH(B5)+IF(DAY(B5)=1,0,1),1)+1)', v: mm.months, s: X.num }, { v: o.chargeOv > 0 ? o.chargeOv : '', s: X.inNum },
+        { f: 'IF(C8>0,C8,B8)', v: x.charge, s: X.num }, mu('1일 아닌 날 입사하면 입사한 달 빼기', 2)] },                                            // 8
+      gap,                                                                                                                                         // 9
+      band('① 정산 보수월액'),                                                                                                                       // 10
+      { c: [lb('퇴직 연도 보수총액'), { v: o.total || 0, s: X.inNum, n: 2 }, mu('비과세 빼고 · 상여 · 연차수당 포함', 3)] },                           // 11
+      { c: [{ v: '정산 보수월액', s: X.totTx }, { f: 'ROUNDDOWN(B11/MAX(1,D7),0)', v: r.monthly, s: X.totNum, n: 2 }, mu('보수총액 ÷ 근무월수 · 원 미만 버림', 3)] }, // 12
+      gap,                                                                                                                                         // 13
+      band('② 내야 할 보험료 (근로자분)'),                                                                                                           // 14
+      { c: [hd('항목'), hd('요율'), hd('월 보험료'), hd('부과월수'), hd('합계'), hd('비고')] },                                                     // 15
+      { c: [lb('건강보험료'), { v: R.hi.rate, s: X.inPct }, { f: 'MIN(' + cap + ',ROUNDDOWN(B12*B16,-1))', v: r.hiM, s: X.num }, { f: 'D8', v: x.charge, s: X.num }, { f: 'C16*D16', v: r.hiDue, s: X.num }, mu('월 상한 ' + won(cap))] }, // 16
+      { c: [lb('장기요양보험료'), { v: lr, s: X.inPct }, { f: 'ROUNDDOWN(C16*B17,-1)', v: r.ltcM, s: X.num }, { f: 'D8', v: x.charge, s: X.num }, { f: 'C17*D17', v: r.ltcDue, s: X.num }, mu('건강보험료 대비')] }, // 17
+      gap,                                                                                                                                         // 18
+      band('③ 이미 낸 보험료 (근로자분)'),                                                                                                           // 19
+      { c: [lb('계산 방식'), { v: mode, s: X.inTxc, n: 2 }, mu('보수월액 기준 · 직접 입력 (칸 눌러 고르기)', 3)] },                                    // 20
+      { c: [lb('기준 보수월액'), { v: o.base || '', s: X.inNum, n: 2 }, mu('고지서 · 급여대장 보수월액', 3)] },                                         // 21
+      { c: [lb('직접 입력'), { v: direct ? o.paidHi || 0 : '', s: X.inNum }, { v: direct ? o.paidLtc || 0 : '', s: X.inNum }, mu('건강 · 장기요양 낸 합계 (직접 입력일 때)', 3)] }, // 22
+      { c: [hd('항목'), hd('월 보험료'), hd('부과월수'), hd('이미 낸 합계'), hd('', 2)] },                                                          // 23
+      { c: [lb('건강보험료'), { f: 'MIN(' + cap + ',ROUNDDOWN(N(B21)*B16,-1))', v: pm.hi, s: X.num }, { f: 'D8', v: x.charge, s: X.num }, { f: 'IF(' + isD + ',N(B22),B24*C24)', v: r.paidHi, s: X.num }, mu('', 2)] }, // 24
+      { c: [lb('장기요양보험료'), { f: 'ROUNDDOWN(B24*B17,-1)', v: pm.ltc, s: X.num }, { f: 'D8', v: x.charge, s: X.num }, { f: 'IF(' + isD + ',N(C22),B25*C25)', v: r.paidLtc, s: X.num }, mu('', 2)] }, // 25
+      gap,                                                                                                                                         // 26
+      band('④ 정산 (근로자분)'),                                                                                                                     // 27
+      { c: [hd('항목'), hd('내야 할 보험료'), hd('이미 낸 보험료'), hd('차액'), hd('', 2)] },                                                        // 28
+      { c: [lb('건강보험료'), { f: 'E16', v: r.hiDue, s: X.num }, { f: 'D24', v: r.paidHi, s: X.num }, { f: 'B29-C29', v: r.hiDiff, s: X.num }, mu('', 2)] }, // 29
+      { c: [lb('장기요양보험료'), { f: 'E17', v: r.ltcDue, s: X.num }, { f: 'D25', v: r.paidLtc, s: X.num }, { f: 'B30-C30', v: r.ltcDiff, s: X.num }, mu('', 2)] }, // 30
+      { c: [{ v: '합계', s: X.totTx }, { f: 'B29+B30', v: r.hiDue + r.ltcDue, s: X.totNum }, { f: 'C29+C30', v: r.paidHi + r.paidLtc, s: X.totNum }, { f: 'D29+D30', v: r.diff, s: X.totNum }, { v: '', s: X.totTx, n: 2 }] }, // 31
+      gap,                                                                                                                                         // 32
+      { h: 32, c: [{ f: 'IF(D31>0,"추가로 낼 금액 (근로자)",IF(D31<0,"돌려받을 금액 (근로자)","정산 차액"))', v: verdict, s: X.payL, n: 2 }, { f: 'ABS(D31)', v: Math.abs(r.diff), s: X.payV, n: 2 },
+        lb('총 정산 (회사 포함)'), { f: 'ABS(D31)*2', v: Math.abs(r.diff) * 2, s: X.totNum }] },                                                       // 33
+      gap,                                                                                                                                         // 34
+      { c: [{ v: '※ 추가로 낼 근로자분이 보수월액보험료 하한액 이상이면 회사 신청으로 12회 이내 분할납부 가능', s: X.note, n: 6 }] },                 // 35
+      { c: [{ v: '※ 작년분 차이는 매년 4월 건강보험 연말정산으로 따로 정산 · 이 표는 퇴직 연도분만 · 요율 ' + R.year + '년 기준', s: X.note, n: 6 }] }  // 36
+    ];
+    return { name: '건강보험_퇴직정산_' + o.retire + '.xlsx', blob: xlsxBook([
+      { name: '건강보험 퇴직정산', cols: [17, 13, 13, 13, 14, 20], rows: rows, dv: [{ ref: 'B20', list: '보수월액 기준,' + DIR }] }
     ]) };
   }
 
