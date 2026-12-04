@@ -753,17 +753,31 @@
         { c: ['장기요양보험', off ? '—' : won(hi), off ? '—' : [(R.ltc.ofHi * 100).toFixed(2) + '%', '건강보험료 대비'], off || won(ltc)] },
         { c: [['고용보험', '이번 달 과세 지급액'], won(taxP), pc(R.ei.emp), won(ei)] },
         { c: ['공제 합계', '', '', won(ins)], cls: 'tot' }];
-      var notes = [['원 단위 미만은 버렸어요. 4대보험은 10원 미만을 버렸어요.']];
+      // 소득세: 이번 달 실제 과세 지급액(일할 금액)으로 간이세액표 (급여 계산과 같은 calc.js incomeTax)
+      // 중도퇴사 달은 중도퇴사 연말정산으로 떼므로 계산 안 함 (소득세 칸도 숨김)
+      var noTax = kind === 'out', tfs = $('.itfs', pane); if (tfs) tfs.hidden = noTax;
+      var fam = Math.max(1, +o.fam || 1), kids = Math.max(0, +o.kids || 0), ratio = +o.ratio || 100;
+      var it = noTax ? { tax: 0, local: 0 } : C.incomeTax(taxP, fam, kids, ratio), itx = it.tax + it.local, ded = ins + itx;
+      var famTxt = '가족 ' + fam + '명' + (kids ? ' · 자녀 ' + kids + '명' : '') + (ratio !== 100 ? ' · ' + ratio + '%' : '');
+      var trows = [
+        { c: [['소득세', '간이세액표 · ' + famTxt], won(taxP), won(it.tax)] },
+        { c: [['지방소득세', '소득세의 10%'], won(it.tax), won(it.local)] },
+        { c: ['합계', '', won(itx)], cls: 'tot' }];
+      var notes = [[noTax ? '원 단위 미만은 버렸어요. 4대보험은 10원 미만을 버렸어요.' : '원 단위 미만은 버렸어요. 4대보험 · 소득세는 10원 미만을 버렸어요.']];
       if (fixed) notes.push(['일할 체크를 푼 수당은 월 금액 그대로 넣었어요.']);
+      if (noTax) notes.push(['퇴사한 달 소득세는 중도퇴사 연말정산 결과(결정세액 − 이미 뗀 세액)로 떼요. 그래서 여기서는 소득세를 계산하지 않았어요.', 'w']);
+      else notes.push(['소득세는 이번 달 실제 과세 지급액(일할한 금액)으로 간이세액표를 봤어요. 과세 지급액이 77만원 미만이면 0원이에요.']);
       notes.push(['국민연금은 보수월액(신고 금액) 기준 한 달치, 고용보험은 이번 달 과세 지급액(비과세 제외)으로 계산했어요.'],
         ['건강보험·장기요양은 퇴사한 달은 이번 달 과세 지급액으로, 그 밖의 달은 보수월액 기준 한 달치로 계산했어요. 퇴사한 달 공단 고지(한 달치)와의 차이는 퇴직정산에서 맞춰요.'],
         ['국민연금·건강보험은 1일 입사가 아니면 입사한 달에는 부과하지 않아요.']);
       if (kind === 'in' && ed !== p.monthDays && o.ins !== 'in') notes.push(['같은 달에 입사하고 퇴사했다면 국민연금 부과 여부를 공단에 확인해주세요.', 'w']);
       notes.push([ROUNDNOTE]);
       show(pane, { title: '일할계산 결과', cond: o.s + ' ~ ' + o.e + ' · ' + p.label + ' · ' + p.num + ' / ' + p.den + (o.method === 'weekday' ? '일(평일)' : '일') + ' (' + (p.ratio * 100).toFixed(2) + '%)',
-        sum: [S('이번 달 지급액(세전)', won(tp)), S('4대보험 공제', won(ins)), S('공제 후 금액(소득세 전)', won(tp - ins), '원', true)],
+        sum: noTax ? [S('이번 달 지급액(세전)', won(tp)), S('4대보험 공제', won(ins)), S('공제 후 금액(소득세 전)', won(tp - ins), '원', true)]
+          : [S('이번 달 지급액(세전)', won(tp)), S('공제 합계(4대보험 + 세금)', won(ded)), S('실수령액', won(tp - ded), '원', true)],
         blocks: [{ t: 'table', title: '지급 내역', head: ['항목', '월 금액', '지급 금액'], num: [1, 2], rows: rows },
-          { t: 'table', title: '4대보험 공제(근로자 부담) · ' + kindName, head: ['항목', '기준 금액', '요율', '공제액'], num: [1, 2, 3], rows: irows }],
+          { t: 'table', title: '4대보험 공제(근로자 부담) · ' + kindName, head: ['항목', '기준 금액', '요율', '공제액'], num: [1, 2, 3], rows: irows },
+          noTax ? null : { t: 'table', title: '소득세 · 지방소득세', head: ['항목', '기준 금액', '공제액'], num: [1, 2], rows: trows }].filter(Boolean),
         notes: notes,
         xlsx: function () { return proXlsx(o, p, items, { kind: kind, taxM: taxM, taxP: taxP, base: base, npB: npB, np: np, hiB: hiB, hi: hi, ltc: ltc, ei: ei, ins: ins, tm: tm, tp: tp }); } });
     },

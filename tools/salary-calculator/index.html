@@ -726,7 +726,7 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 
 <!-- 일할계산 -->
 <section class="pane" id="prorate" data-title="일할계산" hidden>
-  <div class="pane-head"><h2>입사·퇴사한 달 일할계산</h2><p>달 중간에 입사하거나 퇴사했을 때 근무한 날만큼 월급을 나눠 계산하고, 그 달 4대보험 근로자 부담분도 함께 계산해요. 같은 달 안의 기간만 넣어주세요.</p></div>
+  <div class="pane-head"><h2>입사·퇴사한 달 일할계산</h2><p>달 중간에 입사하거나 퇴사했을 때 근무한 날만큼 월급을 나눠 계산하고, 그 달 4대보험과 소득세(중도입사 달)도 함께 계산해요. 같은 달 안의 기간만 넣어주세요.</p></div>
   <div class="cols">
     <div class="form">
       <div class="fs"><h3>기간</h3>
@@ -751,6 +751,14 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
         <div class="g2">
           <label class="f full"><span>국민연금 보수월액</span><div class="in"><input type="text" inputmode="numeric" class="money" data-k="ib"><em>원</em></div><small class="ibh">비워두면 월 과세 금액 합계로 계산</small></label>
           <small class="full muted" style="font-size:.82rem">중도입사(1일 아님)는 고용보험만, 중도퇴사는 국민연금은 한 달치, 건강·장기요양은 이번 달 과세 지급액으로 계산해요(차이는 퇴직정산).</small>
+        </div>
+      </div>
+      <div class="fs itfs"><h3>소득세</h3>
+        <div class="g2">
+          <label class="f"><span>공제대상 가족 수(본인 포함)</span><div class="in"><input type="text" inputmode="numeric" class="int" data-k="fam" value="1"><em>명</em></div><small>본인과 배우자도 각각 1명</small></label>
+          <label class="f"><span>그중 8세~20세 자녀 수</span><div class="in"><input type="text" inputmode="numeric" class="int" data-k="kids" value="0"><em>명</em></div></label>
+          <label class="f"><span>소득세 원천징수 비율</span><select data-k="ratio"><option value="100" selected>100%(기본)</option><option value="80">80%</option><option value="120">120%</option></select><small>직원이 신청한 경우에만 80%·120%</small></label>
+          <small class="full muted" style="font-size:.82rem">이번 달 실제 과세 지급액(일할한 금액)으로 간이세액표를 봐요. 중도퇴사 달은 연말정산으로 떼므로 계산하지 않아요.</small>
         </div>
       </div>
     </div>
@@ -886,8 +894,8 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 <div class="toast" role="status" aria-live="polite"></div>
 <script>/* 새 버전이 올라왔는데 브라우저가 예전 화면을 보여주면 한 번 새로고침 */
 (function(){var PV='202612021700';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
-<script src="taxtable-2026.js?v=202612041000"></script>
-<script src="calc.js?v=202612041000"></script>
-<script src="app.js?v=202612041000"></script>
+<script src="taxtable-2026.js?v=202612041200"></script>
+<script src="calc.js?v=202612041200"></script>
+<script src="app.js?v=202612041200"></script>
 </body>
 </html>
