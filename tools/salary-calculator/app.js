@@ -712,7 +712,12 @@
     },
 
     prorate: function (pane, o) {
-      if (!o.s || !o.e) return err(pane, '일할계산 결과', '근무 시작일과 종료일을 넣어주세요.');
+      // 중도입사 → 종료일 = 그 달 말일 · 중도퇴사 → 시작일 = 그 달 1일 (자동 칸은 고칠 수 없게)
+      var sEl = $('[data-k="s"]', pane), eEl = $('[data-k="e"]', pane);
+      sEl.readOnly = o.ins === 'out'; eEl.readOnly = o.ins === 'in';
+      if (o.ins === 'in' && o.s) { var sd0 = C.D(o.s); o.e = new Date(Date.UTC(sd0.getUTCFullYear(), sd0.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); eEl.value = o.e; }
+      if (o.ins === 'out' && o.e) { o.s = o.e.slice(0, 8) + '01'; sEl.value = o.s; }
+      if (!o.s || !o.e) return err(pane, '일할계산 결과', o.ins === 'in' ? '근무 시작일(입사일)을 넣어주세요.' : o.ins === 'out' ? '근무 종료일(퇴사일)을 넣어주세요.' : '근무 시작일과 종료일을 넣어주세요.');
       var p = C.prorate(o.s, o.e, o.method);
       if (p.error) return err(pane, '일할계산 결과', p.error);
       var items = [{ n: '기본급', tax: true, a: o.i_base || 0, pr: true }, { n: '식대', tax: false, a: o.i_meal || 0, pr: true }];
@@ -1279,7 +1284,7 @@
     });
     rows.push({ c: [{ v: '합계', s: X.totTx, n: 3 }, { f: 'SUM(' + rng('D') + ')', v: r.tm, s: X.totNum }, { f: 'SUM(' + rng('E') + ')', v: r.tp, s: X.totNum }, { v: '', s: X.totTx }] }); // T
     rows.push({ c: [lb('과세 합계', 3), { f: 'SUMIF(' + rng('B') + ',"과세",' + rng('D') + ')', v: r.taxM, s: X.num }, { f: 'SUMIF(' + rng('B') + ',"과세",' + rng('E') + ')', v: r.taxP, s: X.num }, mu('비과세 빼고')] }); // TX
-    rows.push({ c: [lb('보수월액(신고)'), { v: o.ib > 0 ? o.ib : '', s: X.inNum }, lb('적용'), { f: 'IF(B' + IB + '>0,B' + IB + ',D' + TX + ')', v: r.base, s: X.num }, mu('국민연금 · 건강보험 기준 · 비우면 월 과세 합계', 2)] }); // IB
+    rows.push({ c: [lb('국민연금 보수월액'), { v: o.ib > 0 ? o.ib : '', s: X.inNum }, lb('적용'), { f: 'IF(B' + IB + '>0,B' + IB + ',D' + TX + ')', v: r.base, s: X.num }, mu('비우면 월 과세 합계', 2)] }); // IB
     rows.push(gap, band('② 4대보험 공제 (근로자 부담)'), { c: [hd('항목'), hd('기준 금액'), hd('요율'), hd('공제액'), hd('비고', 2)] });
     var A = '$D$' + IB, cut = '$D$5="중도입사"', out = '$D$5="중도퇴사"';
     rows.push(
