@@ -92,6 +92,11 @@
     if (doc.cond) h += '<p class="r-cond">' + esc(doc.cond) + '</p>';
     if (doc.sum) h += '<div class="sum">' + doc.sum.map(function (s) { return '<div' + (s.acc ? ' class="acc"' : '') + '><span class="k">' + esc(s.k) + '</span><span class="v">' + esc(s.v) + (s.u ? '<small>' + esc(s.u) + '</small>' : '') + '</span></div>'; }).join('') + '</div>';
     (doc.blocks || []).forEach(function (b) {
+      if (b.t === 'sec') { // 두 번째 결과 머리 (예: 만근 급여 예시) · 인쇄하면 새 쪽에서 시작
+        h += '<div class="blk sec"><div class="r-head"><h3>' + esc(b.title) + '</h3>' + (b.sub ? '<span class="stamp">' + esc(b.sub) + '</span>' : '') + '</div>' + (b.cond ? '<p class="r-cond">' + esc(b.cond) + '</p>' : '') +
+          (b.sum ? '<div class="sum">' + b.sum.map(function (s) { return '<div' + (s.acc ? ' class="acc"' : '') + '><span class="k">' + esc(s.k) + '</span><span class="v">' + esc(s.v) + (s.u ? '<small>' + esc(s.u) + '</small>' : '') + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
+        return;
+      }
       h += '<div class="blk">' + (b.title ? '<h4>' + esc(b.title) + '</h4>' : '');
       if (b.t === 'slip') {
         var n = Math.max(b.left.rows.length, b.right.rows.length);
@@ -150,10 +155,10 @@
     if (doc.cond) { font(12.5); wrap(doc.cond, cw).forEach(function (l) { y += 19; txt(l, x0, y, IMG.muted); }); }
     y += 16;
     // 요약
-    if (doc.sum) {
-      var n = doc.sum.length, sw = cw / n, sh = 64;
+    function sumRow(sum) {
+      var n = sum.length, sw = cw / n, sh = 64;
       hl(y, 1); hl(y + sh, 1);
-      doc.sum.forEach(function (s, i) {
+      sum.forEach(function (s, i) {
         var sx = x0 + sw * i;
         if (s.acc) box(sx, y + 1, sw, sh - 1, IMG.accSoft);
         if (i) box(sx, y, 1, sh, IMG.line);
@@ -165,7 +170,18 @@
       });
       y += sh + 18;
     }
+    if (doc.sum) sumRow(doc.sum);
     (doc.blocks || []).forEach(function (b) {
+      if (b.t === 'sec') {
+        y += 10; hl(y, 3, IMG.ink); y += 30;
+        font(18, true); txt(b.title, x0, y);
+        if (b.sub) { font(12); txt(b.sub, x1, y, IMG.muted, 'right'); }
+        y += 8;
+        if (b.cond) { font(12.5); wrap(b.cond, cw).forEach(function (l) { y += 19; txt(l, x0, y, IMG.muted); }); }
+        y += 14;
+        if (b.sum) sumRow(b.sum);
+        return;
+      }
       if (b.title) { font(13.5, true); y += 6; txt(b.title, x0, y + 12); y += 22; }
       if (b.t === 'slip') {
         var n = Math.max(b.left.rows.length, b.right.rows.length), half = cw / 2, rh = 27;
@@ -321,7 +337,9 @@
         notes.push(['연간 실수령액 약 ' + won(s.net * 12) + '원 · 회사 연간 인건비 약 ' + won(s.cost * 12) + '원(퇴직금 제외)']);
       }
       if (o.npBase || o.hiBase) notes.push(['국민연금·건강보험은 직접 넣은 신고 금액으로 계산했어요.']);
-      show(pane, salaryDoc(s, pane, o, '급여 계산 결과', cond, notes));
+      var sdoc = salaryDoc(s, pane, o, '급여 계산 결과', cond, notes);
+      sdoc.xlsx = function () { return payXlsx(o, s); };
+      show(pane, sdoc);
     },
 
     hiset: function (pane, o) {
@@ -736,6 +754,7 @@
       // 국민연금·건강보험: 취득일(1일 제외)이 속한 달 다음 달부터 상실일 전날이 속한 달까지 → 중도입사 달은 없음, 퇴사 달은 보수월액 기준 한 달치(일할 없음)
       var sd = C.D(o.s).getUTCDate(), ed = C.D(o.e).getUTCDate(), kind = o.ins;
       if (kind !== 'in' && kind !== 'out') kind = sd === 1 ? (ed === p.monthDays ? 'full' : 'out') : 'in';
+      if (kind === 'in' && sd === 1) kind = 'full'; // 1일 입사 = 그 달부터 국민연금 · 건강보험 부과 (한 달 전체)
       var kindName = { in: '중도입사', out: '중도퇴사', full: '한 달 전체 근무' }[kind];
       var on = kind !== 'in', base = o.ib > 0 ? o.ib : taxM;
       var ibh = $('.ibh', pane); if (ibh) ibh.textContent = o.ib > 0 ? '직접 넣은 보수월액으로 계산' : '비워두면 월 과세 금액 합계(' + won(taxM) + '원)로 계산';
@@ -771,15 +790,46 @@
         ['건강보험·장기요양은 퇴사한 달은 이번 달 과세 지급액으로, 그 밖의 달은 보수월액 기준 한 달치로 계산했어요. 퇴사한 달 공단 고지(한 달치)와의 차이는 퇴직정산에서 맞춰요.'],
         ['국민연금·건강보험은 1일 입사가 아니면 입사한 달에는 부과하지 않아요.']);
       if (kind === 'in' && ed !== p.monthDays && o.ins !== 'in') notes.push(['같은 달에 입사하고 퇴사했다면 국민연금 부과 여부를 공단에 확인해주세요.', 'w']);
+      // 중도입사: 다음 달부터 한 달 다 근무하면 (만근 급여 예시) – 다음 달이 새해면 새해 요율
+      var mk = null;
+      if (kind === 'in') {
+        var sd1 = C.D(o.s), nm = new Date(Date.UTC(sd1.getUTCFullYear(), sd1.getUTCMonth() + 1, 1)), ny = nm.getUTCFullYear(), cy = R.year;
+        C.useYear(ny);
+        var npB2 = base > 0 ? Math.min(R.np.max, Math.max(R.np.min, Math.floor(base / 1000) * 1000)) : 0, np2 = C.floor10(npB2 * R.np.rate);
+        var hi2 = base > 0 ? Math.min(R.hi.capEach, Math.max(C.floor10(base * R.hi.rate), R.hi.floorTotal / 2)) : 0;
+        var ltc2 = C.floor10(hi2 * R.ltc.incomeRate / R.hi.total), ei2 = C.floor10(taxM * R.ei.emp), it2 = C.incomeTax(taxM, fam, kids, ratio);
+        mk = { y: ny, m: nm.getUTCMonth() + 1, npB: npB2, np: np2, hi: hi2, ltc: ltc2, ei: ei2, tax: it2.tax, local: it2.local, npR: R.np.rate, hiR: R.hi.rate, ltcR: R.ltc.ofHi, eiR: R.ei.emp };
+        mk.ded = np2 + hi2 + ltc2 + ei2 + it2.tax + it2.local;
+        C.useYear(cy);
+        var yTxt = ny !== cy ? ' (' + ny + '년)' : '';
+        var mpay = items.filter(function (x) { return x.a; }).map(function (x) { return { c: [[x.n, x.tax ? '과세' : '비과세'], won(x.a)] }; });
+        mpay.push({ c: ['합계', won(tm)], cls: 'tot' });
+        var mded = [
+          { c: [['국민연금', '보수월액 ' + won(npB2) + ' × ' + pc(mk.npR) + yTxt], won(np2)] },
+          { c: [['건강보험', '보수월액 ' + won(base) + ' × ' + pc(mk.hiR)], won(hi2)] },
+          { c: [['장기요양보험', '건강보험료 × ' + (mk.ltcR * 100).toFixed(2) + '%' + yTxt], won(ltc2)] },
+          { c: [['고용보험', '과세 급여 ' + won(taxM) + ' × ' + pc(mk.eiR) + yTxt], won(ei2)] },
+          { c: [['소득세', '간이세액표 · ' + famTxt], won(it2.tax)] },
+          { c: [['지방소득세', '소득세의 10%'], won(it2.local)] },
+          { c: ['공제 합계', won(mk.ded)], cls: 'tot' }];
+        notes.push(['만근 급여 예시는 다음 달부터 한 달 다 근무했을 때 참고 금액이에요. 입사한 달에 없던 국민연금 · 건강보험이 다음 달부터 빠져요.']);
+        if (ny !== cy) notes.push(['다음 달이 ' + ny + '년이라 만근 급여 예시는 ' + ny + '년 요율로 계산했어요.' + (ny === 2027 ? ' 고용보험 2027년 요율은 법 개정 중이라 바뀔 수 있어요.' : ''), 'w']);
+      }
       notes.push([ROUNDNOTE]);
+      var blocks = [{ t: 'table', title: '지급 내역', head: ['항목', '월 금액', '지급 금액'], num: [1, 2], rows: rows },
+          { t: 'table', title: '4대보험 공제(근로자 부담) · ' + kindName, head: ['항목', '기준 금액', '요율', '공제액'], num: [1, 2, 3], rows: irows },
+          noTax ? null : { t: 'table', title: '소득세 · 지방소득세', head: ['항목', '기준 금액', '공제액'], num: [1, 2], rows: trows }].filter(Boolean);
+      if (mk) blocks.push({ t: 'sec', title: '만근 급여 예시', sub: mk.y + '년 ' + mk.m + '월부터 한 달 다 근무하면 · ' + mk.y + '년 요율',
+          cond: '월 금액 그대로(일할 없음) · 국민연금 · 건강보험은 보수월액 기준 한 달치',
+          sum: [S('지급액(세전)', won(tm)), S('공제 합계(4대보험 + 세금)', won(mk.ded)), S('실수령액', won(tm - mk.ded), '원', true)] },
+        { t: 'table', title: '지급 내역', head: ['항목', '지급 금액'], num: [1], rows: mpay },
+        { t: 'table', title: '공제 내역', head: ['항목', '공제액'], num: [1], rows: mded });
       show(pane, { title: '일할계산 결과', cond: o.s + ' ~ ' + o.e + ' · ' + p.label + ' · ' + p.num + ' / ' + p.den + (o.method === 'weekday' ? '일(평일)' : '일') + ' (' + (p.ratio * 100).toFixed(2) + '%)',
         sum: noTax ? [S('이번 달 지급액(세전)', won(tp)), S('4대보험 공제', won(ins)), S('공제 후 금액(소득세 전)', won(tp - ins), '원', true)]
           : [S('이번 달 지급액(세전)', won(tp)), S('공제 합계(4대보험 + 세금)', won(ded)), S('실수령액', won(tp - ded), '원', true)],
-        blocks: [{ t: 'table', title: '지급 내역', head: ['항목', '월 금액', '지급 금액'], num: [1, 2], rows: rows },
-          { t: 'table', title: '4대보험 공제(근로자 부담) · ' + kindName, head: ['항목', '기준 금액', '요율', '공제액'], num: [1, 2, 3], rows: irows },
-          noTax ? null : { t: 'table', title: '소득세 · 지방소득세', head: ['항목', '기준 금액', '공제액'], num: [1, 2], rows: trows }].filter(Boolean),
+        blocks: blocks,
         notes: notes,
-        xlsx: function () { return proXlsx(o, p, items, { kind: kind, taxM: taxM, taxP: taxP, base: base, npB: npB, np: np, hiB: hiB, hi: hi, ltc: ltc, ei: ei, ins: ins, tm: tm, tp: tp }); } });
+        xlsx: function () { return proXlsx(o, p, items); } });
     },
 
     ot: function (pane, o) {
@@ -1109,17 +1159,23 @@
     return new Blob(parts.concat(cen, [new Uint8Array(e.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
   // 칸 모양 번호 (아래 XSTYLE 의 xfs 순서와 같음)
-  var X = { title: 1, sub: 2, badge: 3, band: 4, hd: 5, lb: 6, tx: 7, txc: 8, num: 9, inNum: 10, inDate: 11, inTx: 12, inTxc: 13, totNum: 14, totTx: 15, mu: 16, muc: 17, big: 18, payL: 19, payV: 20, chip: 21, rc: 22, rr: 23, note: 24, days: 25, daysB: 26, noteW: 27, noteR: 28, pct: 29, inPct: 30 };
+  var X = { title: 1, sub: 2, badge: 3, band: 4, hd: 5, lb: 6, tx: 7, txc: 8, num: 9, inNum: 10, inDate: 11, inTx: 12, inTxc: 13, totNum: 14, totTx: 15, mu: 16, muc: 17, big: 18, payL: 19, payV: 20, chip: 21, rc: 22, rr: 23, note: 24, days: 25, daysB: 26, noteW: 27, noteR: 28, pct: 29, inPct: 30,
+    // 급여대장 · 명세서용: 묶음 띠 색 (g*) · 만근 갈색 (k*) · 자동 O/X · 줄바꿈 칸 제목 · 지급월 · 보조 칸
+    gBand: 31, gM: 32, gD: 33, gP: 34, g2: 35, g3: 36, kBand: 37, kBandC: 38, kSoft: 39, auto: 40, hdw: 41, hdIn: 42, inMon: 43, aux: 44, mon: 45 };
   var XSTYLE = (function () {
-    var fonts = ['<sz val="10"/>', '<b/><sz val="10"/>', '<b/><sz val="18"/>', '<sz val="9"/><color rgb="FF666666"/>', '<b/><sz val="11"/><color rgb="FFFFFFFF"/>', '<b/><sz val="14"/>', '<b/><sz val="13"/><color rgb="FFFFFFFF"/>', '<b/><sz val="16"/><color rgb="FFFFFFFF"/>', '<b/><sz val="10"/><color rgb="FF2E6B3C"/>', '<sz val="11"/>', '<b/><sz val="9"/>', '<b/><sz val="10"/><color rgb="FFC00000"/>'];
-    var fills = ['F1F3F5', 'FFF3BF', 'E9EFF6', 'DFE8F2', '24466B', '16365A', 'E3F1E6']; // 2 칸제목 3 입력 4 항목 5 합계 6 묶음 7 지급액 8 적용
+    var fonts = ['<sz val="10"/>', '<b/><sz val="10"/>', '<b/><sz val="18"/>', '<sz val="9"/><color rgb="FF666666"/>', '<b/><sz val="11"/><color rgb="FFFFFFFF"/>', '<b/><sz val="14"/>', '<b/><sz val="13"/><color rgb="FFFFFFFF"/>', '<b/><sz val="16"/><color rgb="FFFFFFFF"/>', '<b/><sz val="10"/><color rgb="FF2E6B3C"/>', '<sz val="11"/>', '<b/><sz val="9"/>', '<b/><sz val="10"/><color rgb="FFC00000"/>',
+      '<b/><sz val="10"/><color rgb="FF6B3D1C"/>', '<b/><sz val="10"/><color rgb="FF7A5B00"/>'];
+    var fills = ['F1F3F5', 'FFF3BF', 'E9EFF6', 'DFE8F2', '24466B', '16365A', 'E3F1E6', // 2 칸제목 3 입력 4 항목 5 합계 6 묶음 7 지급액 8 적용
+      '3F7D8F', '8A7A45', '5F7A55', '5B6B73', 'A3A8AD', '9A5B2E', 'F3E6DA', 'FFFBE8']; // 9~13 묶음 띠 · 14 만근 갈색 · 15 연한 갈색 · 16 자동 칸
     // [숫자 모양, 글꼴, 채우기, 테두리, 가로 정렬]
     var xfs = [[0, 0, 0, 0, ''], [0, 2, 0, 0, 'center'], [0, 3, 0, 0, 'center'], [0, 10, 3, 1, 'center'], [0, 4, 6, 0, 'left'], [0, 1, 2, 1, 'center'], [0, 1, 4, 1, 'center'],
       [0, 0, 0, 1, 'left'], [0, 0, 0, 1, 'center'], [164, 0, 0, 1, 'right'], [164, 0, 3, 1, 'right'], [165, 0, 3, 1, 'center'], [0, 0, 3, 1, 'left'], [0, 0, 3, 1, 'center'],
       [164, 1, 5, 1, 'right'], [0, 1, 5, 1, 'left'], [0, 3, 0, 1, 'left'], [0, 3, 0, 1, 'center'], [167, 5, 0, 1, 'right'], [0, 6, 7, 1, 'center'], [167, 7, 7, 1, 'right'],
-      [0, 8, 8, 1, 'left'], [0, 9, 0, 0, 'center'], [0, 9, 0, 0, 'right'], [0, 3, 0, 0, 'left'], [168, 0, 0, 1, 'right'], [166, 1, 0, 1, 'right'], [0, 3, 0, 0, 'left', 1], [0, 11, 0, 1, 'left', 1], [169, 0, 0, 1, 'right'], [169, 0, 3, 1, 'right']];
+      [0, 8, 8, 1, 'left'], [0, 9, 0, 0, 'center'], [0, 9, 0, 0, 'right'], [0, 3, 0, 0, 'left'], [168, 0, 0, 1, 'right'], [166, 1, 0, 1, 'right'], [0, 3, 0, 0, 'left', 1], [0, 11, 0, 1, 'left', 1], [169, 0, 0, 1, 'right'], [169, 0, 3, 1, 'right'],
+      [0, 4, 6, 1, 'center'], [0, 4, 9, 1, 'center'], [0, 4, 10, 1, 'center'], [0, 4, 11, 1, 'center'], [0, 4, 12, 1, 'center'], [0, 4, 13, 1, 'center'], [0, 4, 14, 1, 'left'], [0, 4, 14, 1, 'center', 1], [170, 12, 15, 1, 'center'],
+      [0, 13, 16, 1, 'center'], [0, 1, 2, 1, 'center', 1], [0, 1, 3, 1, 'center', 1], [170, 0, 3, 1, 'center'], [164, 3, 0, 1, 'right'], [170, 0, 0, 1, 'center']];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<numFmts count="6"><numFmt numFmtId="169" formatCode="0.00##%"/><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="#,##0&quot;일&quot;"/><numFmt numFmtId="167" formatCode="#,##0&quot;원&quot;"/><numFmt numFmtId="168" formatCode="#,##0&quot;일&quot;;-#,##0&quot;일&quot;;"/></numFmts>' +
+      '<numFmts count="7"><numFmt numFmtId="170" formatCode="yyyy-mm"/><numFmt numFmtId="169" formatCode="0.00##%"/><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/><numFmt numFmtId="166" formatCode="#,##0&quot;일&quot;"/><numFmt numFmtId="167" formatCode="#,##0&quot;원&quot;"/><numFmt numFmtId="168" formatCode="#,##0&quot;일&quot;;-#,##0&quot;일&quot;;"/></numFmts>' +
       '<fonts count="' + fonts.length + '">' + fonts.map(function (f) { return '<font>' + f + '<name val="맑은 고딕"/><family val="3"/></font>'; }).join('') + '</fonts>' +
       '<fills count="' + (fills.length + 2) + '"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fills.map(function (c) { return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + c + '"/></patternFill></fill>'; }).join('') + '</fills>' +
       '<borders count="2"><border/><border>' + ['left', 'right', 'top', 'bottom'].map(function (k) { return '<' + k + ' style="thin"><color rgb="FFC8CED6"/></' + k + '>'; }).join('') + '<diagonal/></border></borders>' +
@@ -1127,7 +1183,7 @@
         return '<xf numFmtId="' + x[0] + '" fontId="' + x[1] + '" fillId="' + x[2] + '" borderId="' + x[3] + '" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"' + (x[4] ? ' horizontal="' + x[4] + '"' : '') + (x[5] ? ' wrapText="1"' : '') + '/></xf>';
       }).join('') + '</cellXfs></styleSheet>';
   })();
-  function xCol(i) { return String.fromCharCode(65 + i); }
+  function xCol(i) { return i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(64 + Math.floor(i / 26)) + String.fromCharCode(65 + i % 26); } // A~Z, AA~ZZ
   function xSerial(ymdStr) { var d = C.D(ymdStr); return d ? Math.round((d - Date.UTC(1899, 11, 30)) / 864e5) : ''; }
   // 시트 하나: {name, cols:[너비], rows:[{h: 높이, c:[칸]}], dv:[{ref, list}]} · 칸 = 글자 | 숫자 | {v, f, s, n: 옆으로 합칠 칸 수}
   function xSheet(sh, first) {
@@ -1150,11 +1206,11 @@
       return '<row r="' + r + '"' + (row.h ? ' ht="' + row.h + '" customHeight="1"' : '') + '>' + out + '</row>';
     }).join('');
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
-      '<sheetViews><sheetView workbookViewId="0" showGridLines="0"' + (first ? ' tabSelected="1"' : '') + '/></sheetViews><sheetFormatPr defaultRowHeight="19.5"/>' +
+      '<sheetViews><sheetView workbookViewId="0" showGridLines="0"' + (first ? ' tabSelected="1"' : '') + (sh.freeze ? '><pane' + (sh.freeze[0] ? ' xSplit="' + sh.freeze[0] + '"' : '') + ' ySplit="' + sh.freeze[1] + '" topLeftCell="' + xCol(sh.freeze[0]) + (sh.freeze[1] + 1) + '" activePane="' + (sh.freeze[0] ? 'bottomRight' : 'bottomLeft') + '" state="frozen"/></sheetView>' : '/>') + '</sheetViews><sheetFormatPr defaultRowHeight="19.5"/>' + // freeze [왼쪽 칸 수, 위 줄 수]
       '<cols>' + sh.cols.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>' +
       '<sheetData>' + sd + '</sheetData>' +
       (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
-      (sh.dv && sh.dv.length ? '<dataValidations count="' + sh.dv.length + '">' + sh.dv.map(function (d) { return '<dataValidation type="list" allowBlank="1" showDropDown="0" sqref="' + d.ref + '"><formula1>"' + esc(d.list) + '"</formula1></dataValidation>'; }).join('') + '</dataValidations>' : '') +
+      (sh.dv && sh.dv.length ? '<dataValidations count="' + sh.dv.length + '">' + sh.dv.map(function (d) { return '<dataValidation type="list" allowBlank="1" showDropDown="0" sqref="' + d.ref + '"><formula1>' + (d.src ? esc(d.src) : '"' + esc(d.list) + '"') + '</formula1></dataValidation>'; }).join('') + '</dataValidations>' : '') + // d.src = 다른 칸 범위에서 고르기
       '<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
   }
   function xlsxBook(sheets) {
@@ -1270,55 +1326,254 @@
     ]) };
   }
 
-  // 일할계산 엑셀 (한 장): 노란 칸 = 입력, 나머지 = 화면과 같은 계산식 · 수당 줄 수에 따라 아래 줄 번호가 바뀜(T 기준)
-  function proXlsx(o, p, items, r) {
+  /* ---------- 간이세액표 시트 + 세액 찾는 수식 (급여 계산 · 일할계산 엑셀 공통, calc.js tableTax 와 같은 계산) ---------- */
+  var TTN = "'간이세액표'!";
+  function taxSheet() {
+    var T = window.TAX_TABLE_2026, rows = [
+      { h: 24, c: [{ v: '근로소득 간이세액표 (소득세법 시행령 별표2 · 2026.3.1 시행) – 월급여 단위 천원 · 세액 단위 원', s: X.lb, n: 13 }] },
+      { c: ['이상', '미만', '1명', '2명', '3명', '4명', '5명', '6명', '7명', '8명', '9명', '10명', '11명'].map(function (v) { return { v: v, s: X.hd }; }) }];
+    T.rows.forEach(function (r) { rows.push({ c: r.map(function (v) { return { v: v, s: X.num }; }) }); });
+    rows.push({ c: [{ v: 10000, s: X.num }, { v: '(1천만원)', s: X.txc }].concat(T.at10000.map(function (v) { return { v: v, s: X.num }; })) });
+    rows.push({ c: [{ v: '※ 1천만원 넘는 달은 위 줄(1천만원) 세액 + 넘는 금액 × 세율 (명세서 · 대장 수식) · 가족 12명 이상은 11명 칸 − (10명 칸 − 11명 칸) × 넘는 사람 수', s: X.note, n: 13 }] });
+    return { name: '간이세액표', cols: [8, 8].concat(Array(11).fill(10.5)), rows: rows, freeze: [0, 2] };
+  }
+  // 간이세액표 세액 (자녀공제 · 비율 전): p = 과세 급여 칸, f = 가족 수 칸
+  function taxF(p, f) {
+    var T = window.TAX_TABLE_2026, n = T.rows.length, last = 2 + n, at = last + 1;
+    var rng = TTN + '$C$3:$M$' + at, key = TTN + '$A$3:$A$' + last, ff = 'MAX(1,N(' + f + '))';
+    var m = 'IF(' + p + '>=10000000,' + (n + 1) + ',MATCH(INT(' + p + '/1000),' + key + ',1))';
+    var cell = function (c) { return 'INDEX(' + rng + ',' + m + ',' + c + ')'; };
+    var base = 'MAX(0,' + cell('MIN(' + ff + ',11)') + '-IF(' + ff + '>11,(' + cell(10) + '-' + cell(11) + ')*(' + ff + '-11),0))';
+    var over = 'IF(' + p + '<=14000000,(' + p + '-10000000)*0.98*0.35+25000,IF(' + p + '<=28000000,1397000+(' + p + '-14000000)*0.98*0.38,IF(' + p + '<=30000000,6610600+(' + p + '-28000000)*0.98*0.4,' +
+      'IF(' + p + '<=45000000,7394600+(' + p + '-30000000)*0.4,IF(' + p + '<=87000000,13394600+(' + p + '-45000000)*0.42,31034600+(' + p + '-87000000)*0.45)))))';
+    return 'IF(' + p + '<770000,0,IF(' + p + '<10001000,' + base + ',ROUNDDOWN(' + base + '+' + over + ',-1)))';
+  }
+  function kidF(k) { return 'IF(N(' + k + ')<=0,0,IF(' + k + '=1,' + C.kidDeduction(1) + ',IF(' + k + '=2,' + C.kidDeduction(2) + ',' + C.kidDeduction(2) + '+' + (C.kidDeduction(3) - C.kidDeduction(2)) + '*(' + k + '-2))))'; }
+  // 그 해 요율 (근로자분) – 엑셀 요율 칸에 넣음
+  function yRates(y) { var Y = C.RATES_Y[y >= 2027 ? 2027 : 2026]; return { y: y >= 2027 ? 2027 : 2026, np: Y.np.rate, hi: R.hi.rate, ltc: Y.ltc.incomeRate / R.hi.total, ei: Y.ei.emp }; }
+  var SIZE_X = [['s150', '150인 미만'], ['p150', '150인 이상 우선지원'], ['u1000', '150인 이상 1,000인 미만'], ['o1000', '1,000인 이상']];
+  function sizeName(code) { var f = SIZE_X.filter(function (x) { return x[0] === code; })[0]; return (f || SIZE_X[0])[1]; }
+  function sizeF(ref) { // 회사분 고용안정 · 직업능력개발 요율
+    return 'IF(' + ref + '="' + SIZE_X[0][1] + '",' + R.ei.extra.s150 + ',IF(' + ref + '="' + SIZE_X[1][1] + '",' + R.ei.extra.p150 + ',IF(' + ref + '="' + SIZE_X[2][1] + '",' + R.ei.extra.u1000 + ',' + R.ei.extra.o1000 + ')))';
+  }
+  function monthSerial(y, m) { return Math.round((Date.UTC(y, m, 1) - Date.UTC(1899, 11, 30)) / 864e5); } // m: 0부터
+
+  // 급여 계산 엑셀: 1명 급여명세서 + 간이세액표 · 노란 칸 = 입력 · 화면(calc.js salary)과 같은 계산
+  // 줄 번호가 수식에 그대로 쓰이므로 줄을 넣거나 빼면 아래 수식의 줄 번호도 같이 고칠 것
+  function payXlsx(o, s) {
     var lb = function (v, k) { return { v: v, s: X.lb, n: k }; }, hd = function (v, k) { return { v: v, s: X.hd, n: k }; }, mu = function (v, k) { return { v: v, s: X.mu, n: k }; };
     var band = function (v) { return { h: 22, c: [{ v: v, s: X.band, n: 6 }] }; }, gap = { h: 8, c: [] };
-    var mName = { fixed30: '30일', weekday: '근무일' }[o.method] || '역일수';
-    var kIn = { 'in': '중도입사', out: '중도퇴사' }[o.ins] || '자동', kName = { 'in': '중도입사', out: '중도퇴사', full: '한 달 전체' }[r.kind];
-    var list = items.slice(); for (var b = 0; b < 3; b++) list.push(null);
-    var F0 = 10, L = F0 + list.length - 1, T = L + 1, TX = T + 1, IB = T + 2, I0 = T + 6, IT = I0 + 4, RS = IT + 3;
-    var rng = function (c) { return c + F0 + ':' + c + L; };
+    var nt = R.nontax, e = s.emp, r = s.er, ntPaid = (o.meal || 0) + (o.car || 0) + (o.child || 0);
+    var now = new Date(), py = R.year, pm = now.getFullYear() === py ? now.getMonth() : 0;
+    var u6 = o.child ? Math.max(1, o.childKids | 0) : (o.childKids | 0);
+    var items = [['기본급', '과세', s.gross - ntPaid], ['식대', '식대', o.meal || 0], ['자가운전보조금', '자가운전', o.car || 0], ['출산·보육수당', '보육', o.child || 0], null, null, null];
+    var lim = function (g) { return g === '식대' ? nt.meal : g === '자가운전' ? nt.car : g === '보육' ? nt.childPer * Math.max(1, u6) : 0; };
     var rows = [
-      { h: 34, c: [{ v: '급 여   일 할 계 산 서', s: X.title, n: 5 }, { v: '노란 칸 = 입력', s: X.badge }] },                                           // 1
-      gap,                                                                                                                                         // 2
-      { c: [lb('회사명'), { v: '', s: X.inTx, n: 2 }, lb('성명'), { v: '', s: X.inTx, n: 2 }] },                                                  // 3
-      { c: [lb('근무 시작일'), { v: xSerial(o.s), s: X.inDate }, lb('근무 종료일'), { v: xSerial(o.e), s: X.inDate }, lb('계산 방식'), { v: mName, s: X.inTxc }] }, // 4
-      { c: [lb('입사·퇴사 구분'), { v: kIn, s: X.inTxc }, lb('판정'), { f: 'IF(B5<>"자동",B5,IF(DAY(B4)=1,IF(D4=EOMONTH(D4,0),"한 달 전체","중도퇴사"),"중도입사"))', v: kName, s: X.chip }, mu('방식: 역일수 · 30일 · 근무일', 2)] }, // 5
-      { c: [lb('근무 날수'), { f: 'IF(F4="30일",MIN(30,D4-B4+1),IF(F4="근무일",NETWORKDAYS(B4,D4),D4-B4+1))', v: p.num, s: X.num }, lb('그 달 날수'),
-        { f: 'IF(F4="30일",30,IF(F4="근무일",NETWORKDAYS(EOMONTH(B4,-1)+1,EOMONTH(B4,0)),DAY(EOMONTH(B4,0))))', v: p.den, s: X.num }, lb('비율'), { f: 'B6/D6', v: p.ratio, s: X.pct }] }, // 6
-      gap,                                                                                                                                         // 7
-      band('① 지급 내역'),                                                                                                                          // 8
-      { c: [hd('항목'), hd('구분'), hd('일할'), hd('월 금액'), hd('지급 금액'), hd('비고')] }                                                       // 9
+      { h: 34, c: [{ v: '급 여 명 세 서 (참고용)', s: X.title, n: 5 }, { v: '노란 칸 = 입력', s: X.badge }] },                                       // 1
+      { c: [{ v: '※ 참고용 – 소득세는 간이세액표 기준이라 연말정산 결과와 다를 수 있음', s: X.note, n: 6 }] },                                    // 2
+      gap,                                                                                                                                         // 3
+      { c: [lb('회사명'), { v: '', s: X.inTx, n: 2 }, lb('성명'), { v: '', s: X.inTx, n: 2 }] },                                                   // 4
+      { c: [lb('지급월'), { v: monthSerial(py, pm), s: X.inMon }, lb('상시근로자 수'), { v: sizeName(o.size), s: X.inTxc }, lb('원천징수 비율'), { v: (+o.ratio || 100) / 100, s: X.inPct }] }, // 5
+      { c: [lb('공제대상 가족 수'), { v: Math.max(1, o.fam | 0), s: X.inNum }, lb('8~20세 자녀'), { v: Math.max(0, o.kids | 0), s: X.inNum }, lb('6세 이하 자녀'), { v: u6, s: X.inNum }] }, // 6
+      { c: [lb('국민연금'), { v: o.noNP ? 'X' : 'O', s: X.inTxc }, lb('고용보험'), { v: o.noEI ? 'X' : 'O', s: X.inTxc }, lb('산재 요율(‰)'), { v: +o.ind || 0, s: X.inNum }] }, // 7
+      { c: [lb('국민연금 기준(직접)'), { v: o.npBase > 0 ? o.npBase : '', s: X.inNum }, lb('건강 보수월액'), { v: o.hiBase > 0 ? o.hiBase : '', s: X.inNum }, mu('직접 넣을 때만 · 비우면 과세 급여(F19)', 2)] }, // 8
+      gap,                                                                                                                                         // 9
+      band('① 지급 내역 (빈 줄에 수당 추가 · 구분: 과세 · 식대 · 자가운전 · 보육)'),                                                                 // 10
+      { c: [hd('항목'), hd('구분'), hd('지급액'), hd('비과세 한도'), hd('비과세'), hd('과세')] }                                                     // 11
     ];
-    list.forEach(function (it, i) {
-      var n = F0 + i;
-      rows.push({ c: [{ v: it ? it.n : '', s: X.inTx }, { v: it ? (it.tax ? '과세' : '비과세') : '', s: X.inTxc }, { v: it ? (it.pr ? 'O' : 'X') : '', s: X.inTxc },
-        { v: it ? it.a || 0 : '', s: X.inNum }, { f: 'IF(C' + n + '="O",ROUNDDOWN(D' + n + '*$F$6,0),N(D' + n + '))', v: it ? it.v || 0 : 0, s: X.num }, i === items.length ? mu('빈 줄 – 수당 추가') : mu('')] });
+    items.forEach(function (it, i) {
+      var n = 12 + i, a = it ? it[2] : 0, l = it ? lim(it[1]) : 0, ex = Math.min(a, l);
+      rows.push({ c: [{ v: it ? it[0] : '', s: X.inTx }, { v: it ? it[1] : '', s: X.inTxc }, { v: it && a ? a : '', s: X.inNum },
+        { f: 'IF(B' + n + '="식대",' + nt.meal + ',IF(B' + n + '="자가운전",' + nt.car + ',IF(B' + n + '="보육",' + nt.childPer + '*MAX(1,N($F$6)),0)))', v: l, s: X.num },
+        { f: 'MIN(N(C' + n + '),D' + n + ')', v: ex, s: X.num }, { f: 'N(C' + n + ')-E' + n, v: a - ex, s: X.num }] });             // 12~18
     });
-    rows.push({ c: [{ v: '합계', s: X.totTx, n: 3 }, { f: 'SUM(' + rng('D') + ')', v: r.tm, s: X.totNum }, { f: 'SUM(' + rng('E') + ')', v: r.tp, s: X.totNum }, { v: '', s: X.totTx }] }); // T
-    rows.push({ c: [lb('과세 합계', 3), { f: 'SUMIF(' + rng('B') + ',"과세",' + rng('D') + ')', v: r.taxM, s: X.num }, { f: 'SUMIF(' + rng('B') + ',"과세",' + rng('E') + ')', v: r.taxP, s: X.num }, mu('비과세 빼고')] }); // TX
-    rows.push({ c: [lb('국민연금 보수월액'), { v: o.ib > 0 ? o.ib : '', s: X.inNum }, lb('적용'), { f: 'IF(B' + IB + '>0,B' + IB + ',D' + TX + ')', v: r.base, s: X.num }, mu('비우면 월 과세 합계', 2)] }); // IB
-    rows.push(gap, band('② 4대보험 공제 (근로자 부담)'), { c: [hd('항목'), hd('기준 금액'), hd('요율'), hd('공제액'), hd('비고', 2)] });
-    var A = '$D$' + IB, cut = '$D$5="중도입사"', out = '$D$5="중도퇴사"';
-    rows.push(
-      { c: [lb('국민연금'), { f: 'IF(OR(' + cut + ',' + A + '<=0),0,MIN(' + R.np.max + ',MAX(' + R.np.min + ',ROUNDDOWN(' + A + ',-3))))', v: r.npB, s: X.num }, { v: R.np.rate, s: X.inPct },
-        { f: 'ROUNDDOWN(B' + I0 + '*C' + I0 + ',-1)', v: r.np, s: X.num }, mu('한 달치 · 기준소득월액 ' + won(R.np.min / 10000) + '만~' + won(R.np.max / 10000) + '만원', 2)] },
-      { c: [lb('건강보험'), { f: 'IF(' + cut + ',0,IF(' + out + ',E' + TX + ',' + A + '))', v: r.hiB, s: X.num }, { v: R.hi.rate, s: X.inPct },
-        { f: 'IF(B' + (I0 + 1) + '<=0,0,MIN(' + R.hi.capEach + ',IF(' + out + ',ROUNDDOWN(B' + (I0 + 1) + '*C' + (I0 + 1) + ',-1),MAX(' + R.hi.floorTotal / 2 + ',ROUNDDOWN(B' + (I0 + 1) + '*C' + (I0 + 1) + ',-1)))))', v: r.hi, s: X.num }, mu('퇴사 달 = 이번 달 과세 지급액 · 중도입사면 0', 2)] },
-      { c: [lb('장기요양보험'), { f: 'D' + (I0 + 1), v: r.hi, s: X.num }, { v: R.ltc.incomeRate / R.hi.total, s: X.inPct }, { f: 'ROUNDDOWN(B' + (I0 + 2) + '*C' + (I0 + 2) + ',-1)', v: r.ltc, s: X.num }, mu('건강보험료 대비', 2)] },
-      { c: [lb('고용보험'), { f: 'E' + TX, v: r.taxP, s: X.num }, { v: R.ei.emp, s: X.inPct }, { f: 'ROUNDDOWN(B' + (I0 + 3) + '*C' + (I0 + 3) + ',-1)', v: r.ei, s: X.num }, mu('이번 달 과세 지급액', 2)] },
-      { c: [{ v: '공제 합계', s: X.totTx, n: 3 }, { f: 'SUM(D' + I0 + ':D' + (I0 + 3) + ')', v: r.ins, s: X.totNum }, { v: '', s: X.totTx, n: 2 }] }, // IT
-      gap, band('③ 결과'),
-      { c: [lb('이번 달 지급액(세전)', 2), { f: 'E' + T, v: r.tp, s: X.totNum }, lb('4대보험 공제'), { f: 'D' + IT, v: r.ins, s: X.totNum, n: 2 }] }, // RS
-      { h: 32, c: [{ v: '공제 후 금액(소득세 전)', s: X.payL, n: 2 }, { f: 'C' + RS + '-E' + RS, v: r.tp - r.ins, s: X.payV, n: 4 }] },
-      gap,
-      { c: [{ v: '※ 지급 금액 원 미만 버림 · 4대보험 10원 미만 버림 · 일할 X = 월 금액 그대로', s: X.note, n: 6 }] },
-      { c: [{ v: '※ 국민연금 = 보수월액 기준 한 달치 · 건강보험 · 장기요양 = 퇴사 달은 이번 달 과세 지급액, 그 밖은 보수월액 한 달치 · 고용보험 = 이번 달 과세 지급액 · 1일 아닌 날 입사한 달은 국민연금 · 건강보험 없음', s: X.note, n: 6 }] },
-      { c: [{ v: '※ 건강보험 퇴직정산분 별도 · 요율 ' + R.year + '년 기준', s: X.note, n: 6 }] });
-    return { name: '일할계산_' + o.s + '.xlsx', blob: xlsxBook([
-      { name: '일할계산', cols: [16, 12, 11, 14, 14, 20], rows: rows,
-        dv: [{ ref: 'F4', list: '역일수,30일,근무일' }, { ref: 'B5', list: '자동,중도입사,중도퇴사' }, { ref: rng('B'), list: '과세,비과세' }, { ref: rng('C'), list: 'O,X' }] }
+    rows.push({ c: [{ v: '합계', s: X.totTx }, { v: '', s: X.totTx }, { f: 'SUM(C12:C18)', v: s.gross, s: X.totNum }, { v: '', s: X.totTx }, { f: 'SUM(E12:E18)', v: s.nontax.allowed, s: X.totNum }, { f: 'SUM(F12:F18)', v: s.taxable, s: X.totNum }] }); // 19
+    var tbl = C.tableTax(s.taxable, Math.max(1, o.fam | 0)), kd = C.kidDeduction(Math.max(0, o.kids | 0)), ext = R.ei.extra[o.size || 's150'] || R.ei.extra.s150;
+    rows.push(gap, band('② 공제 내역 (근로자)'), { c: [hd('항목'), hd('기준 금액'), hd('요율'), hd('공제액'), hd('비고', 2)] },                       // 20~22
+      { c: [lb('국민연금'), { f: 'MIN(' + R.np.max + ',MAX(' + R.np.min + ',ROUNDDOWN(IF(N(B8)>0,B8,F19),-3)))', v: s.npBase, s: X.num }, { v: R.np.rate, s: X.inPct },
+        { f: 'IF(OR(B7="X",IF(N(B8)>0,B8,F19)<=0),0,ROUNDDOWN(B23*C23,-1))', v: e.np, s: X.num }, mu('기준 ' + won(R.np.min / 10000) + '만~' + won(R.np.max / 10000) + '만원 · 천원 미만 버림', 2)] }, // 23
+      { c: [lb('건강보험'), { f: 'IF(N(D8)>0,D8,F19)', v: s.hiBase, s: X.num }, { v: R.hi.rate, s: X.inPct },
+        { f: 'IF(B24<=0,0,MIN(' + R.hi.capEach + ',MAX(' + R.hi.floorTotal / 2 + ',ROUNDDOWN(B24*C24,-1))))', v: e.hi, s: X.num }, mu('하한 ' + won(R.hi.floorTotal / 2) + ' · 상한 ' + won(R.hi.capEach), 2)] }, // 24
+      { c: [lb('장기요양보험'), { f: 'D24', v: e.hi, s: X.num }, { v: R.ltc.incomeRate / R.hi.total, s: X.inPct }, { f: 'ROUNDDOWN(B25*C25,-1)', v: e.ltc, s: X.num }, mu('건강보험료 대비', 2)] }, // 25
+      { c: [lb('고용보험'), { f: 'F19', v: s.taxable, s: X.num }, { v: R.ei.emp, s: X.inPct }, { f: 'IF(D7="X",0,ROUNDDOWN(B26*C26,-1))', v: e.ei, s: X.num }, mu('과세 급여', 2)] }, // 26
+      { c: [lb('소득세'), { f: 'F19', v: s.taxable, s: X.num }, { v: '간이세액표', s: X.txc }, { f: 'ROUNDDOWN(MAX(0,D29-D30)*IF(N(F5)>0,F5,1),-1)', v: e.tax, s: X.num }, mu('표 금액 − 자녀 세액공제 × 비율', 2)] }, // 27
+      { c: [lb('지방소득세'), { f: 'D27', v: e.tax, s: X.num }, { v: 0.1, s: X.pct }, { f: 'ROUNDDOWN(B28*C28,-1)', v: e.local, s: X.num }, mu('소득세의 10%', 2)] }, // 28
+      { c: [{ f: '"  └ 간이세액표 (가족 "&B6&"명)"', v: '  └ 간이세액표 (가족 ' + Math.max(1, o.fam | 0) + '명)', s: X.mu, n: 3 }, { f: taxF('B27', 'B6'), v: tbl, s: X.aux }, mu('간이세액표 시트에서 찾음', 2)] }, // 29
+      { c: [{ f: '"  └ 자녀 세액공제 (8~20세 "&D6&"명)"', v: '  └ 자녀 세액공제 (8~20세 ' + Math.max(0, o.kids | 0) + '명)', s: X.mu, n: 3 }, { f: kidF('D6'), v: kd, s: X.aux }, mu('1명 20,830 · 2명 45,830 · 이후 +33,330', 2)] }, // 30
+      { c: [{ v: '공제 합계', s: X.totTx, n: 3 }, { f: 'D23+D24+D25+D26+D27+D28', v: e.sum, s: X.totNum }, { v: '', s: X.totTx, n: 2 }] }, // 31
+      gap, band('③ 4대보험 근로자 / 회사 부담'), { c: [hd('항목'), hd('요율(근로자/회사)'), hd('근로자'), hd('회사'), hd('합계'), hd('비고')] }, // 32~34
+      { c: [lb('국민연금'), { v: pc(R.np.rate) + ' / ' + pc(R.np.rate), s: X.txc }, { f: 'D23', v: e.np, s: X.num }, { f: 'D23', v: r.np, s: X.num }, { f: 'C35+D35', v: e.np + r.np, s: X.num }, mu('')] }, // 35
+      { c: [lb('건강보험'), { v: pc(R.hi.rate) + ' / ' + pc(R.hi.rate), s: X.txc }, { f: 'D24', v: e.hi, s: X.num }, { f: 'D24', v: r.hi, s: X.num }, { f: 'C36+D36', v: e.hi + r.hi, s: X.num }, mu('')] }, // 36
+      { c: [lb('장기요양보험'), { v: '반씩', s: X.txc }, { f: 'D25', v: e.ltc, s: X.num }, { f: 'D25', v: r.ltc, s: X.num }, { f: 'C37+D37', v: e.ltc + r.ltc, s: X.num }, mu('')] }, // 37
+      { c: [lb('고용보험'), { v: pc(R.ei.emp) + ' / ' + +((R.ei.er + ext) * 100).toFixed(2) + '%', s: X.txc }, { f: 'D26', v: e.ei, s: X.num },
+        { f: 'IF(D7="X",0,ROUNDDOWN(F19*(C26+' + sizeF('D5') + '),-1))', v: r.ei, s: X.num }, { f: 'C38+D38', v: e.ei + r.ei, s: X.num }, mu('회사분 고용안정 포함')] }, // 38
+      { c: [lb('산재보험'), { f: 'F7&"‰ + 출퇴근 ' + R.ind.commute + '‰"', v: (+o.ind || 0) + '‰ + 출퇴근 ' + R.ind.commute + '‰', s: X.txc }, { v: 0, s: X.num },
+        { f: 'ROUNDDOWN(F19*(N(F7)+' + R.ind.commute + ')/1000,-1)', v: r.ind, s: X.num }, { f: 'C39+D39', v: r.ind, s: X.num }, mu('회사 전액')] }, // 39
+      { c: [{ v: '합계', s: X.totTx, n: 2 }, { f: 'SUM(C35:C39)', v: e.ins, s: X.totNum }, { f: 'SUM(D35:D39)', v: r.sum, s: X.totNum }, { f: 'SUM(E35:E39)', v: e.ins + r.sum, s: X.totNum }, { v: '', s: X.totTx }] }, // 40
+      gap, band('④ 결과'),                                                                                                                         // 41~42
+      { c: [lb('세전 급여'), { f: 'C19', v: s.gross, s: X.totNum }, lb('공제 합계'), { f: 'D31', v: e.sum, s: X.totNum }, mu('', 2)] },                 // 43
+      { h: 32, c: [{ v: '실수령액 (차인지급액)', s: X.payL, n: 2 }, { f: 'B43-D43', v: s.net, s: X.payV, n: 4 }] },                                   // 44
+      { c: [lb('회사 월 인건비'), { f: 'C19+D40', v: s.cost, s: X.num }, lb('퇴직금 적립 참고'), { f: 'ROUNDDOWN(C19/12,0)', v: s.severanceMonthly, s: X.num }, mu('월급 ÷ 12 · 1년 이상 근무하면', 2)] }, // 45
+      gap,                                                                                                                                         // 46
+      { c: [{ v: '※ 원 미만 버림 · 4대보험 · 소득세 10원 미만 버림 · 비과세 한도 넘는 돈은 과세로', s: X.note, n: 6 }] },                            // 47
+      { c: [{ v: '※ 요율 ' + R.year + '년 기준 (노란 요율 칸 고치면 다시 계산) · 같은 구분 비과세는 한 줄에 합쳐 넣기', s: X.note, n: 6 }] });          // 48
+    return { name: '급여명세서_' + py + '-' + ('0' + (pm + 1)).slice(-2) + '.xlsx', blob: xlsxBook([
+      { name: '급여명세서', cols: [20, 17, 15, 14, 15, 17], rows: rows,
+        dv: [{ ref: 'B12:B18', list: '과세,식대,자가운전,보육' }, { ref: 'B7', list: 'O,X' }, { ref: 'D7', list: 'O,X' }, { ref: 'D5', list: SIZE_X.map(function (x) { return x[1]; }).join(',') }] },
+      taxSheet()
+    ]) };
+  }
+
+  // 일할계산 엑셀: 신규입사자_급여대장(20명) + 급여명세서(이름 고르기 · 만근 급여 예시) + 간이세액표
+  // 대장 줄 = 한 사람 · 노란 칸 = 입력 · 화면에서 계산한 사람이 첫 줄 · 만근 칸은 지급월 다음 달 요율(4줄)로 계산
+  // 칸 번호가 수식에 그대로 쓰이므로 칸을 넣거나 빼면 아래 LC · 수식도 같이 고칠 것
+  var LN = "'신규입사자_급여대장'!", L0 = 7, L1 = 26; // 대장 사람 줄 7~26
+  function proXlsx(o, p, items) {
+    var lb = function (v, k) { return { v: v, s: X.lb, n: k }; }, hd = function (v, k) { return { v: v, s: X.hd, n: k }; }, hw = function (v, k) { return { v: v, s: X.hdw, n: k }; }, mu = function (v, k) { return { v: v, s: X.mu, n: k }; };
+    var gap = { h: 8, c: [] }, nt = R.nontax, fl = function (x) { return Math.floor(x + 1e-7); };
+    var sd = C.D(o.s), py = sd.getUTCFullYear(), pm = sd.getUTCMonth(), rt = yRates(py), rk = yRates(pm === 11 ? py + 1 : py);
+    var mName = { fixed30: '30일', weekday: '근무일' }[o.method] || '역일수';
+    // 화면 수당 → 대장 칸: 기본급 L · 과세 수당 M · N · 식대 O · 비과세(자가운전 P · 보육 Q) · 일할 안 하는 수당 R
+    var d = { L: 0, M: 0, N: 0, O: 0, P: 0, Q: 0, R: 0 }, hM = '직책수당', hN = '기타수당', hP = '자가운전 보조금', tx = 0;
+    items.forEach(function (it, i) {
+      if (!it.a) return;
+      if (i === 0) d.L += it.a; else if (i === 1) d.O += it.a;
+      else if (!it.pr) d.R += it.a;
+      else if (it.tax) { if (!tx) { d.M += it.a; hM = it.n; } else { d.N += it.a; hN = tx === 1 ? it.n : '기타수당'; } tx++; }
+      else if (/보육|출산/.test(it.n)) d.Q += it.a;
+      else { d.P += it.a; if (!/자가|운전|차량/.test(it.n)) hP = it.n; }
+    });
+    var ib = o.ib > 0 ? o.ib : 0, kids = Math.max(0, +o.kids || 0), fam = Math.max(1, +o.fam || 1), ratio = (+o.ratio || 100) / 100, u6 = 0, first = sd.getUTCDate() === 1;
+    // 첫 줄 값 (아래 수식과 같은 계산 · 엑셀이 열면 다시 계산함)
+    var v = {}, U = p.ratio;
+    v.G = first ? 'O' : 'X'; v.H = v.G; v.S = p.num; v.T = p.den; v.U = U;
+    v.V = ['L', 'M', 'N', 'O', 'P', 'Q'].reduce(function (a, k) { return a + fl(d[k] * U); }, 0) + d.R;
+    v.W = Math.min(fl(d.O * U), nt.meal) + Math.min(fl(d.P * U), nt.car) + Math.min(fl(d.Q * U), nt.childPer * Math.max(1, u6));
+    v.X = v.V - v.W;
+    var mb = d.L + d.M + d.N + d.R, npb = ib > 0 ? ib : mb, hib = npb;
+    var npOf = function (rate) { return npb <= 0 ? 0 : C.floor10(Math.min(R.np.max, Math.max(R.np.min, Math.floor(npb / 1000) * 1000)) * rate); };
+    var hiOf = function (rate) { return hib <= 0 ? 0 : Math.min(R.hi.capEach, Math.max(R.hi.floorTotal / 2, C.floor10(hib * rate))); };
+    v.Y = v.G === 'X' ? 0 : npOf(rt.np); v.Z = v.H === 'X' ? 0 : hiOf(rt.hi); v.AA = C.floor10(v.Z * rt.ltc); v.AB = C.floor10(v.X * rt.ei);
+    v.AM = C.tableTax(v.X, fam); v.AN = C.kidDeduction(kids);
+    v.AC = C.floor10(Math.max(0, v.AM - v.AN) * ratio); v.AD = C.floor10(v.AC * 0.1);
+    v.AE = v.Y + v.Z + v.AA + v.AB + v.AC + v.AD; v.AF = v.V - v.AE;
+    v.AG = v.Y + v.Z + v.AA + C.floor10(v.X * (rt.ei + R.ei.extra.s150)) + C.floor10(v.X * (8 + R.ind.commute) / 1000); v.AH = v.V + v.AG;
+    v.AI = d.L + d.M + d.N + d.O + d.P + d.Q + d.R;
+    v.AP = v.AI - (Math.min(d.O, nt.meal) + Math.min(d.P, nt.car) + Math.min(d.Q, nt.childPer * Math.max(1, u6)));
+    v.AQ = npOf(rk.np); v.AR = hiOf(rk.hi); v.AS = C.floor10(v.AR * rk.ltc); v.AT = C.floor10(v.AP * rk.ei);
+    v.AO = C.tableTax(v.AP, fam); v.AU = C.floor10(Math.max(0, v.AO - v.AN) * ratio); v.AV = C.floor10(v.AU * 0.1);
+    v.AJ = v.AQ + v.AR + v.AS + v.AT; v.AK = v.AU + v.AV; v.AL = v.AI - v.AJ - v.AK;
+    // 한 줄 수식
+    var F = function (r) {
+      var q = function (c) { return c + r; }, dt = 'IF(B' + r + '="",$F$2,B' + r + ')', w = function (x) { return 'IF($A' + r + '="","",' + x + ')'; };
+      var mb = 'N(L' + r + ')+N(M' + r + ')+N(N' + r + ')+N(R' + r + ')', npb = 'IF(N(J' + r + ')>0,J' + r + ',' + mb + ')', hib = 'IF(N(K' + r + ')>0,K' + r + ',' + mb + ')';
+      var lim = 'MIN(ROUNDDOWN(N(O' + r + ')*U' + r + ',0),' + nt.meal + ')+MIN(ROUNDDOWN(N(P' + r + ')*U' + r + ',0),' + nt.car + ')+MIN(ROUNDDOWN(N(Q' + r + ')*U' + r + ',0),' + nt.childPer + '*MAX(1,N(E' + r + ')))';
+      var limM = 'MIN(N(O' + r + '),' + nt.meal + ')+MIN(N(P' + r + '),' + nt.car + ')+MIN(N(Q' + r + '),' + nt.childPer + '*MAX(1,N(E' + r + ')))';
+      var npF = function (rate) { return 'IF(' + npb + '<=0,0,ROUNDDOWN(MIN(' + R.np.max + ',MAX(' + R.np.min + ',ROUNDDOWN(' + npb + ',-3)))*' + rate + ',-1))'; };
+      var hiF = function (rate) { return 'IF(' + hib + '<=0,0,MIN(' + R.hi.capEach + ',MAX(' + R.hi.floorTotal / 2 + ',ROUNDDOWN(' + hib + '*' + rate + ',-1))))'; };
+      var rat = 'IF(N(F' + r + ')>0,F' + r + ',1)';
+      return {
+        G: 'IF(DAY(' + dt + ')=1,"O","X")', H: 'IF(DAY(' + dt + ')=1,"O","X")',
+        S: w('IF($I$2="30일",MIN(30,EOMONTH(' + dt + ',0)-' + dt + '+1),IF($I$2="근무일",NETWORKDAYS(' + dt + ',EOMONTH(' + dt + ',0)),EOMONTH(' + dt + ',0)-' + dt + '+1))'),
+        T: w('IF($I$2="30일",30,IF($I$2="근무일",NETWORKDAYS(EOMONTH(' + dt + ',-1)+1,EOMONTH(' + dt + ',0)),DAY(EOMONTH(' + dt + ',0))))'),
+        U: w(q('S') + '/' + q('T')),
+        V: w('SUMPRODUCT(ROUNDDOWN(L' + r + ':Q' + r + '*U' + r + ',0))+N(R' + r + ')'),
+        W: w(lim), X: w(q('V') + '-' + q('W')),
+        Y: w('IF(G' + r + '="X",0,' + npF('$C$3') + ')'), Z: w('IF(H' + r + '="X",0,' + hiF('$E$3') + ')'),
+        AA: w('ROUNDDOWN(Z' + r + '*$G$3,-1)'), AB: w('IF(I' + r + '="X",0,ROUNDDOWN(X' + r + '*$I$3,-1))'),
+        AC: w('ROUNDDOWN(MAX(0,AM' + r + '-AN' + r + ')*' + rat + ',-1)'), AD: w('ROUNDDOWN(AC' + r + '*0.1,-1)'),
+        AE: w('SUM(Y' + r + ':AD' + r + ')'), AF: w('V' + r + '-AE' + r),
+        AG: w('Y' + r + '+Z' + r + '+AA' + r + '+IF(I' + r + '="X",0,ROUNDDOWN(X' + r + '*($I$3+' + sizeF('$L$2') + '),-1))+ROUNDDOWN(X' + r + '*(N($O$2)+' + R.ind.commute + ')/1000,-1)'),
+        AH: w('V' + r + '+AG' + r),
+        AI: w('SUM(L' + r + ':R' + r + ')'), AJ: w('SUM(AQ' + r + ':AT' + r + ')'), AK: w('AU' + r + '+AV' + r), AL: w('AI' + r + '-AJ' + r + '-AK' + r),
+        AM: w(taxF('X' + r, 'C' + r)), AN: w(kidF('D' + r)), AO: w(taxF('AP' + r, 'C' + r)),
+        AP: w('AI' + r + '-(' + limM + ')'), AQ: w(npF('$C$4')), AR: w(hiF('$E$4')), AS: w('ROUNDDOWN(AR' + r + '*$G$4,-1)'),
+        AT: w('IF(I' + r + '="X",0,ROUNDDOWN(AP' + r + '*$I$4,-1))'), AU: w('ROUNDDOWN(MAX(0,AO' + r + '-AN' + r + ')*' + rat + ',-1)'), AV: w('ROUNDDOWN(AU' + r + '*0.1,-1)')
+      };
+    };
+    var CK = ['S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AV'];
+    var AUXC = ['AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AV'];
+    var pRow = function (r, one) {
+      var f = F(r), inN = function (k) { return { v: one && d[k] ? d[k] : '', s: X.inNum }; };
+      return { c: [{ v: one ? '직원1' : '', s: X.inTx }, { v: one ? xSerial(o.s) : '', s: X.inDate }, { v: one ? fam : '', s: X.inNum }, { v: one ? kids : '', s: X.inNum }, { v: one ? u6 : '', s: X.inNum }, { v: ratio, s: X.inPct },
+        { f: f.G, v: one ? v.G : 'O', s: X.auto }, { f: f.H, v: one ? v.H : 'O', s: X.auto }, { v: 'O', s: X.inTxc }, { v: one && ib ? ib : '', s: X.inNum }, { v: one && ib ? ib : '', s: X.inNum },
+        inN('L'), inN('M'), inN('N'), inN('O'), inN('P'), inN('Q'), inN('R')].concat(CK.map(function (k) {
+          return { f: f[k], v: one ? v[k] : '', s: k === 'U' ? X.pct : AUXC.indexOf(k) >= 0 ? X.aux : k === 'S' || k === 'T' ? X.num : k === 'AF' || k === 'AL' ? X.totNum : X.num };
+        })) };
+    };
+    var SUMC = ['L', 'M', 'N', 'O', 'P', 'Q', 'R', null, null, null, 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL'];
+    var rows = [
+      { h: 30, c: [{ v: '신규입사자_급여대장', s: X.title, n: 9 }, { v: '노란 칸 = 입력', s: X.badge, n: 2 }] },                                         // 1
+      { h: 30, c: [hw('회사명'), { v: '', s: X.inTx, n: 3 }, hw('지급월'), { v: monthSerial(py, pm), s: X.inMon, n: 2 }, hw('계산 방식'), { v: mName, s: X.inTxc, n: 2 }, hw('상시근로자 수'), { v: SIZE_X[0][1], s: X.inTxc, n: 2 },
+        hw('산재 요율(‰)'), { v: 8, s: X.inNum }, { v: '※ 원 미만 버림 · 4대보험 · 소득세 10원 미만 버림 · 계산 방식: 역일수 · 30일 · 근무일 · 이름이 빈 줄은 계산 안 함', s: X.mu, n: 14 }] }, // 2
+      { h: 30, c: [hw('지급월 요율 (' + rt.y + '년)'), hw('국민연금'), { v: rt.np, s: X.inPct }, hw('건강'), { v: rt.hi, s: X.inPct }, hw('장기요양'), { v: rt.ltc, s: X.inPct }, hw('고용'), { v: rt.ei, s: X.inPct },
+        mu('근로자분 · 장기요양은 건강보험료 대비 · 이번 달 칸(Y~AB)에 씀', 8)] },                                                                       // 3
+      { h: 30, c: [{ v: '만근 달 요율 (' + rk.y + '년)', s: X.kBandC }, hw('국민연금'), { v: rk.np, s: X.inPct }, hw('건강'), { v: rk.hi, s: X.inPct }, hw('장기요양'), { v: rk.ltc, s: X.inPct }, hw('고용'), { v: rk.ei, s: X.inPct },
+        { v: '만근 칸(AI~AL)에 씀 · 지급월 다음 달 연도 요율', s: X.kSoft, n: 8 }] },                                                                      // 4
+      { h: 22, c: [{ v: '입력 (사람마다)', s: X.gBand, n: 11 }, { v: '월 금액 (한 달 전체)', s: X.gM, n: 7 }, { v: '일할', s: X.gD, n: 3 }, { v: '급여', s: X.gP, n: 3 }, { v: '계산', s: X.g2, n: 10 },
+        { v: '만근 기준 (다음 달부터)', s: X.kBandC, n: 4 }, { v: '계산 보조 (고치지 않음)', s: X.g3, n: 10 }] },                                           // 5
+      { h: 42, c: ['성명', '입사일', '가족 수', '8~20세 자녀', '6세 이하 자녀', '원천징수 비율', '국민연금 (O=공제)', '건강보험 (O=공제)', '고용보험 (O=공제)', '국민연금 기준(직접)', '건강 보수월액(직접)'].map(function (x) { return hw(x); })
+        .concat([hw('기본급'), { v: hM, s: X.hdIn }, { v: hN, s: X.hdIn }, hw('식대'), hw(hP), hw('출산·보육 수당'), hw('일할 안 하는 수당'), hw('근무 날수'), hw('그 달 날수'), hw('비율'), hw('지급 합계'), hw('비과세'), hw('과세 급여'),
+          hw('국민연금'), hw('건강보험'), hw('장기요양'), hw('고용보험'), hw('소득세'), hw('지방 소득세'), hw('공제 합계'), hw('실수령액'), hw('회사 4대보험'), hw('회사 인건비'),
+          hw('만근 지급 합계'), hw('만근 4대보험'), hw('만근 소득세 + 지방'), hw('만근 실수령액'),
+          hw('간이세액표 (이번 달)'), hw('자녀 세액공제'), hw('간이세액표 (만근)'), hw('만근 과세 급여'), hw('만근 국민연금'), hw('만근 건강보험'), hw('만근 장기요양'), hw('만근 고용보험'), hw('만근 소득세'), hw('만근 지방소득세')]) } // 6
+    ];
+    for (var r = L0; r <= L1; r++) rows.push(pRow(r, r === L0));                                                                                    // 7~26
+    rows.push({ c: [{ v: '합계', s: X.totTx, n: 11 }].concat(SUMC.map(function (k) { return k ? { f: 'SUM(' + k + L0 + ':' + k + L1 + ')', v: k.length === 1 && d[k] != null ? d[k] || 0 : v[k], s: X.totNum } : { v: '', s: X.totTx }; })) }); // 27
+    rows.push(gap,
+      { c: [{ v: '※ 국민연금 · 건강보험 O/X 는 입사일로 자동(1일 입사만 O) – 직접 고쳐 써도 됨 · O = 공제 · 과세 수당 칸 제목(M6 · N6) 고쳐 쓰기 · 비과세 한도: 식대 · 자가운전 월 ' + won(nt.meal / 10000) + '만원 · 보육 6세 이하 자녀 1명당 ' + won(nt.childPer / 10000) + '만원', s: X.note, n: 30 }] }, // 29
+      { c: [{ v: '※ 만근 기준 = 월 금액 그대로 · 국민연금 · 건강보험 한 달치 · 4줄 요율(지급월 다음 달 연도) · 소득세는 간이세액표(2026.3.1 시행) − 자녀 세액공제 × 비율', s: X.note, n: 30 }] }); // 30
+
+    // 급여명세서 (이름 고르기)
+    var ix = function (c) { return 'INDEX(' + LN + c + '$' + L0 + ':' + c + '$' + L1 + ',MATCH($B$4,' + LN + '$A$' + L0 + ':$A$' + L1 + ',0))'; };
+    var PC = ['L', 'M', 'N', 'O', 'P', 'Q', 'R'], PH = ['기본급', hM, hN, '식대', hP, '출산·보육 수당', '일할 안 하는 수당'];
+    var DD = [['국민연금', 'Y', 'AQ'], ['건강보험', 'Z', 'AR'], ['장기요양보험', 'AA', 'AS'], ['고용보험', 'AB', 'AT'], ['소득세', 'AC', 'AU'], ['지방소득세', 'AD', 'AV']];
+    var bd3 = function (a, b) { return { h: 22, c: [{ v: a, s: X.band, n: 3 }, { v: b, s: X.band, n: 3 }] }; };
+    var dt0 = xSerial(o.s);
+    var sl = [
+      { h: 34, c: [{ v: '급 여 명 세 서', s: X.title, n: 5 }, { v: '노란 칸 = 선택', s: X.badge }] },                                          // 1
+      gap,                                                                                                                                         // 2
+      { c: [lb('회사명'), { f: LN + 'B2&""', v: '', s: X.tx, n: 2 }, lb('지급월'), { f: LN + 'F2', v: monthSerial(py, pm), s: X.mon, n: 2 }] },     // 3
+      { c: [lb('성명'), { f: LN + 'A' + L0, v: '직원1', s: X.inTxc, n: 2 }, lb('입사일'), { f: 'TEXT(IF(' + ix('B') + '="",' + LN + 'F2,' + ix('B') + '),"yyyy-mm-dd")', v: o.s, s: X.txc, n: 2 }] }, // 4
+      { c: [lb('근무 날수'), { f: ix('S') + '&" / "&' + ix('T') + '&"일 ("&TEXT(' + ix('U') + ',"0.00%")&")"', v: p.num + ' / ' + p.den + '일 (' + (U * 100).toFixed(2) + '%)', s: X.txc, n: 2 },
+        lb('가족 수 / 자녀'), { f: ix('C') + '&"명 / "&' + ix('D') + '&"명"', v: fam + '명 / ' + kids + '명', s: X.txc, n: 2 }] },                         // 5
+      gap,                                                                                                                                         // 6
+      bd3('지급 내역', '공제 내역'),                                                                                                               // 7
+      { c: [hd('항목'), hd('월 금액'), hd('지급액'), hd('항목'), hd('공제액', 2)] }                                                                 // 8
+    ];
+    PC.forEach(function (c, i) {
+      var dd = DD[i], pay = c === 'R' ? d.R : fl(d[c] * U);
+      sl.push({ c: [{ f: LN + c + '6', v: PH[i], s: X.lb }, { f: 'N(' + ix(c) + ')', v: d[c], s: X.num }, { f: c === 'R' ? 'N(' + ix('R') + ')' : 'ROUNDDOWN(N(' + ix(c) + ')*' + ix('U') + ',0)', v: pay, s: X.num },
+        dd ? lb(dd[0]) : { v: '', s: X.lb }, dd ? { f: 'N(' + ix(dd[1]) + ')', v: v[dd[1]], s: X.num, n: 2 } : { v: '', s: X.num, n: 2 }] });             // 9~15
+    });
+    sl.push({ c: [{ v: '지급액 계', s: X.totTx }, { v: '', s: X.totTx }, { f: 'N(' + ix('V') + ')', v: v.V, s: X.totNum }, { v: '공제액 계', s: X.totTx }, { f: 'N(' + ix('AE') + ')', v: v.AE, s: X.totNum, n: 2 }] }, // 16
+      gap,                                                                                                                                         // 17
+      { h: 32, c: [{ v: '실수령액 (차인지급액)', s: X.payL, n: 3 }, { f: 'N(' + ix('AF') + ')', v: v.AF, s: X.payV, n: 3 }] },                           // 18
+      gap,                                                                                                                                         // 19
+      { h: 22, c: [{ v: '참고 – 만근 급여 예시 (다음 달부터 한 달 다 근무 시)', s: X.kBand, n: 4 }, { v: '지급월', s: X.kBandC }, { f: 'EDATE(' + LN + 'F2,1)', v: monthSerial(pm === 11 ? py + 1 : py, (pm + 1) % 12), s: X.kSoft }] }, // 20
+      bd3('지급 내역', '공제 내역'),                                                                                                               // 21
+      { c: [hd('항목'), hd('지급액', 2), hd('항목'), hd('공제액', 2)] });                                                                           // 22
+    PC.forEach(function (c, i) {
+      var dd = DD[i];
+      sl.push({ c: [{ f: LN + c + '6', v: PH[i], s: X.lb }, { f: 'N(' + ix(c) + ')', v: d[c], s: X.num, n: 2 },
+        dd ? lb(dd[0]) : { v: '', s: X.lb }, dd ? { f: 'N(' + ix(dd[2]) + ')', v: v[dd[2]], s: X.num, n: 2 } : { v: '', s: X.num, n: 2 }] });             // 23~29
+    });
+    sl.push({ c: [{ v: '지급액 계', s: X.totTx }, { f: 'SUM(B23:B29)', v: v.AI, s: X.totNum, n: 2 }, { v: '공제액 계', s: X.totTx }, { f: 'SUM(E23:E28)', v: v.AJ + v.AK, s: X.totNum, n: 2 }] }, // 30
+      gap,                                                                                                                                         // 31
+      { h: 32, c: [{ v: '실수령액 (만근 예시)', s: X.payL, n: 3 }, { f: 'B30-E30', v: v.AL, s: X.payV, n: 3 }] },                                       // 32
+      gap,                                                                                                                                         // 33
+      { h: 22, c: [{ v: '계산 방법', s: X.band, n: 6 }] },                                                                                          // 34
+      { h: 30, c: [{ f: '"일할: 월 금액 × "&' + ix('S') + '&"/"&' + ix('T') + '&"일 ("&' + LN + 'I2&" · 입사일 ~ 말일 · 원 미만 버림) · 일할 안 하는 수당은 월 금액 그대로"', v: '일할: 월 금액 × ' + p.num + '/' + p.den + '일 (' + mName + ' · 입사일 ~ 말일 · 원 미만 버림) · 일할 안 하는 수당은 월 금액 그대로', s: X.noteW, n: 6 }] }, // 35
+      { h: 30, c: [{ f: 'IF(' + ix('G') + '="X","국민연금 · 건강보험 · 장기요양: 1일이 아닌 날 입사해 입사한 달은 없음","국민연금 · 건강보험 · 장기요양: 보수월액 기준 한 달치")', v: first ? '국민연금 · 건강보험 · 장기요양: 보수월액 기준 한 달치' : '국민연금 · 건강보험 · 장기요양: 1일이 아닌 날 입사해 입사한 달은 없음', s: X.noteW, n: 6 }] }, // 36
+      { h: 30, c: [{ v: '고용보험 = 이번 달 과세 급여 × 요율 · 소득세 = 간이세액표 − 자녀 세액공제 × 원천징수 비율 · 지방소득세 = 소득세 × 10% (10원 미만 버림)', s: X.noteW, n: 6 }] }, // 37
+      { h: 30, c: [{ v: '비과세: 식대 · 자가운전보조금 월 ' + won(nt.meal / 10000) + '만원까지, 출산·보육수당 6세 이하 자녀 1명당 월 ' + won(nt.childPer / 10000) + '만원까지 (일할된 금액 기준)', s: X.noteW, n: 6 }] }, // 38
+      { h: 30, c: [{ f: '"만근 예시: 월 금액 그대로 · "&TEXT(EDATE(' + LN + 'F2,1),"yyyy")&"년 요율(대장 4줄) · 국민연금 · 건강보험 · 장기요양은 보수월액 한 달치 · 소득세는 월 과세 급여로 간이세액표"', v: '만근 예시: 월 금액 그대로 · ' + rk.y + '년 요율(대장 4줄) · 국민연금 · 건강보험 · 장기요양은 보수월액 한 달치 · 소득세는 월 과세 급여로 간이세액표', s: X.noteW, n: 6 }] }); // 39
+    var W0 = [13, 11, 7, 7, 7, 9, 10, 8, 10, 11, 11].concat(Array(7).fill(11), [7, 7, 9.5], Array(3).fill(11.5), Array(10).fill(11), Array(4).fill(12), Array(10).fill(10.5));
+    return { name: '신규입사자_급여대장_' + py + '-' + ('0' + (pm + 1)).slice(-2) + '.xlsx', blob: xlsxBook([
+      { name: '신규입사자_급여대장', cols: W0, rows: rows, freeze: [1, 6],
+        dv: [{ ref: 'I2', list: '역일수,30일,근무일' }, { ref: 'L2', list: SIZE_X.map(function (x) { return x[1]; }).join(',') }, { ref: 'G' + L0 + ':I' + L1, list: 'O,X' }] },
+      { name: '급여명세서', cols: [16, 13, 13, 14, 13, 13], rows: sl, dv: [{ ref: 'B4', src: LN + '$A$' + L0 + ':$A$' + L1 }] },
+      taxSheet()
     ]) };
   }
 

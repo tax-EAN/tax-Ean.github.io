@@ -147,6 +147,8 @@ table.segin input{height:36px;padding:6px 8px;text-align:right;font-size:.92rem}
 .sum .acc .v{color:var(--accent);font-size:1.3rem}
 .blk{display:flex;flex-direction:column;gap:6px;min-width:0}
 .blk>h4{font-family:var(--f-head);font-size:.92rem;margin:0}
+.blk.sec{gap:14px;border-top:3px solid var(--ink);padding-top:16px;margin-top:10px}
+.blk.sec .r-cond{margin-top:-8px}
 .slip{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--ink)}
 .slip table{width:100%;border-collapse:collapse;font-size:.92rem}
 .slip .l{border-right:1px solid var(--line)}
@@ -234,6 +236,7 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
   .result{border:0;padding:0}
   details.law p{display:block}
   tr,.box{break-inside:avoid}
+  .blk.sec{break-before:page}
 }
 </style>
 <link rel="stylesheet" href="../../assets/site.css">
@@ -894,8 +897,8 @@ dialog.imgdlg::backdrop{background:rgba(0,0,0,.45)}
 <div class="toast" role="status" aria-live="polite"></div>
 <script>/* 새 버전이 올라왔는데 브라우저가 예전 화면을 보여주면 한 번 새로고침 */
 (function(){var PV='202612021700';try{fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(t&&t!==PV){var k='reloaded-'+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}location.reload()}}).catch(function(){})}catch(e){}})();</script>
-<script src="taxtable-2026.js?v=202612041200"></script>
-<script src="calc.js?v=202612041200"></script>
-<script src="app.js?v=202612041200"></script>
+<script src="taxtable-2026.js?v=202612041500"></script>
+<script src="calc.js?v=202612041500"></script>
+<script src="app.js?v=202612041500"></script>
 </body>
 </html>
