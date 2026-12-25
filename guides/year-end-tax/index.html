@@ -47,6 +47,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .q details{grid-column:2/-1;font-size:14px}
 .ans.n3,.ans.n4{grid-column:2/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}
 .ans.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ans.n3.lg{grid-template-columns:1fr}.ans.lg button{text-align:left}
 .q>span:has(+.n3),.q>span:has(+.n4){grid-column:2/-1}
 .q summary{color:var(--ac);cursor:pointer}
 .q details ul{margin:6px 0 2px}
@@ -313,7 +314,7 @@ function draw(){
   const it=IT[cur],T=it[2];let id=T.s,v={},h='',i=0;
   while(true){
     const [q,sm,op,more]=T.n[id],p=path[i];
-    h+=`<div class="q"><b>${i+1}</b><span>${esc(q)}${sm?`<small>${esc(sm)}</small>`:''}</span><div class="ans${op.length>2?' n'+op.length:''}">${op.map((o,j)=>`<button data-q="${i}" data-a="${j}" aria-pressed="${p===j}">${esc(o[0])}</button>`).join('')}</div>${more?`<details><summary>헷갈리는 소득 보기</summary><ul>${more.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`;
+    h+=`<div class="q"><b>${i+1}</b><span>${esc(q)}${sm?`<small>${esc(sm)}</small>`:''}</span><div class="ans${op.length>2?' n'+op.length:''}${op.some(o=>o[0].length>24)?' lg':''}">${op.map((o,j)=>`<button data-q="${i}" data-a="${j}" aria-pressed="${p===j}">${esc(o[0])}</button>`).join('')}</div>${more?`<details><summary>헷갈리는 소득 보기</summary><ul>${more.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`;
     if(p==null)break;
     let n=op[p][1];if(Array.isArray(n)){Object.assign(v,n[1]);n=n[0]}
     if(typeof n==='object'){
